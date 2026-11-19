@@ -179,8 +179,10 @@
 .quadrant-cell .cell-clear{width:24px;height:24px;border-radius:50%;border:none;background:transparent;color:var(--text-tertiary);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .2s;flex-shrink:0;-webkit-tap-highlight-color:transparent;} /* ★R252 去虚线圆框 → 无框线性图标（与全站图标按钮同语言） */
 .quadrant-cell .cell-clear:hover{border-color:#e74c3c;color:#e74c3c;background:color-mix(in srgb,#e74c3c 10%,transparent);}
 .quadrant-cell .cell-clear svg{width:13px;height:13px;pointer-events:none;}
-/* ===== 时间临近进度条（距离设定时间越近填充越多） ===== */
-.memo-item .time-progress{position:absolute;left:0;top:0;bottom:0;width:0;background:transparent;transition:width .8s linear,background .8s linear;border-radius:var(--radius-card);pointer-events:none;z-index:0;}
+/* ===== 时间临近进度条（距离设定时间越近填充越多） =====
+   ★R253 由「整块水洗」改为「底部 3px 细进度线」（用户："灰灰的脏脏的"，三版对比选 B）：
+   大面积低饱和涂抹在白卡上只剩污渍感；细线保住"跑了多久"的信息，端头圆角帽收尾、无渐变。 */
+.memo-item .time-progress{position:absolute;left:0;top:auto;bottom:5px;height:3px;width:0;background:transparent;transition:width .8s linear,background .8s linear;border-radius:999px;pointer-events:none;z-index:0;}
 .memo-item>*:not(.time-progress){position:relative;z-index:1;}.quadrant-cell .cell-item>*{position:relative;z-index:1;}
 /* ===== 自动保存提示 ===== */
 .save-hint{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(8px);background:var(--overlay-bg);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:5px 14px;font-size:12px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:60;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
@@ -12850,23 +12852,16 @@ function progressColor(p){
   }
   return 'linear-gradient(90deg, hsla('+h+',26%,54%,0.10) 0%, hsla('+h+',26%,52%,0.14) 50%, hsla('+h+',26%,50%,0.20) 100%)';
 }
-/* 统一写入进度条的宽度/背景/高光(创建时与刷新时共用,避免首次渲染漏掉)
-   ★R169 右缘渐隐：填充条宽度＝进度比例，旧样式右端正好落在渐变**最浓**处却是一条垂直直边，
-   在圆角卡片上看着像"渲染截断/错位"（用户反馈）。改为用 mask 在右端做渐隐淡出：
-   · 淡出带用**固定像素** min(22px,40%) —— 用百分比会随进度一起缩放，进度小时淡出带也跟着变短，等于没改；
-     取 min(…,40%) 是给小进度保底：22px 淡出带可能比整条还宽，会把刚开始的任务整条淡没。
-   · p>=1（已到期/过期）不再淡出：那一格语义就是"满了"，淡出会被误读成还没到。 */
-var PROG_FADE='calc(100% - min(22px,40%))';
+/* 统一写入进度条的宽度/背景（创建时与刷新时共用,避免首次渲染漏掉）
+   ★R253 撤掉 R169 的右缘渐隐 mask：那条 22px 淡出是给**整块色块**的右缘垂直硬边用的
+   （硬边在圆角卡片上像"渲染截断"）。现在形态是 3px 圆角细线，端头自带圆角帽，
+   渐隐反而像"线没画完就化掉"（用户："末尾那里为什么有渐变"）。玻璃的液面高光同理退役——
+   3px 线里 1px 高光会吃掉半条线。 */
 function applyProgressVisual(bar,p){
-  if(p===null){bar.style.width='0';bar.style.background='transparent';bar.style.boxShadow='none';
-    bar.style.maskImage='none';bar.style.webkitMaskImage='none';return;}
+  if(p===null){bar.style.width='0';bar.style.background='transparent';return;}
   bar.style.width=(p*100).toFixed(1)+'%';
   bar.style.background=progressColor(p);
-  var m=(p>=1)?'none':'linear-gradient(90deg,#000 '+PROG_FADE+',rgba(0,0,0,0) 100%)';
-  bar.style.maskImage=m;bar.style.webkitMaskImage=m;
-  // 毛玻璃保留液面高光;其它主题卡片不透明,加高光会显脏 → 不加
-  bar.style.boxShadow=(document.documentElement.getAttribute('data-theme')==='glass')
-    ? 'inset 0 1px 0 rgba(255,255,255,.55)' : 'none';
+  bar.style.maskImage='none';bar.style.webkitMaskImage='none';bar.style.boxShadow='none'; /* 旧版可能残留行内遮罩/高光，显式清掉 */
 }
 function applyTimeProgress(el,memo){
   if(!el)return;var bar=el.querySelector('.time-progress');if(!bar)return;
