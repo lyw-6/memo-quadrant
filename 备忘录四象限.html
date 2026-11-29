@@ -1265,7 +1265,12 @@ body.no-done-circle .swipe-fore > .checkbox{display:none;}
 .memo-body{flex:1;min-width:0;overflow:visible!important;}
 /* 虚拟滚动撑高占位:flex 容器里不被压缩 */
 .memo-list .v-spacer{width:100%;flex:none;pointer-events:none;}
-.memo-content{width:100%;display:block;box-sizing:border-box;border:none;outline:none;font-size:var(--memo-font-size,14px);background:transparent;resize:none;min-height:20px;line-height:1.5;font-family:inherit;color:var(--text);padding:0 6px;overflow:visible;max-height:none;white-space:pre-wrap;word-break:break-word;height:auto;letter-spacing:0;word-spacing:0;text-rendering:geometricPrecision;-webkit-text-rendering:geometricPrecision;transition:min-height .18s ease, box-shadow .15s ease;}
+.memo-content{width:100%;display:block;box-sizing:border-box;border:none;outline:none;font-size:var(--memo-font-size,14px);background:transparent;resize:none;min-height:20px;line-height:1.5;font-family:inherit;color:var(--text);padding:0 6px;overflow:visible;max-height:none;white-space:pre-wrap;word-break:break-word;height:auto;letter-spacing:0;word-spacing:0;text-rendering:geometricPrecision;-webkit-text-rendering:geometricPrecision;
+  /* ★R255 退出编辑要"收得顺"：常态预留一条**同层透明** inset 环（层数/inset 与 :focus 编辑环一致，
+     R182① 才能插值），并把 background-color 纳入过渡。退出时新 div 先带编辑态的环/底再清空 → 150ms 淡出，
+     不再是"框啪一下消失"。★透明环不占布局、不可见。 */
+  box-shadow:inset 0 0 0 2px transparent;
+  transition:min-height .18s ease, box-shadow .15s ease, background-color .15s ease;}
 /* ★R104 就地编辑「按两次回车才换行」：pre-wrap 下块尾单个 "\n" 悬挂不产生行框（第一次回车不可见,
    第二次让前一个 \n 脱离块尾才显示）。编辑态（带 contenteditable 属性）改 break-spaces——行尾/块尾
    空白都产生行框；显示态元素无该属性,维持 pre-wrap 不受影响 */
@@ -1276,7 +1281,9 @@ body.no-done-circle .swipe-fore > .checkbox{display:none;}
 /* ★R250 展开/收起过渡：只在动画期间挂这个类（JS 加了就收尾摘掉）。
    注意不能把 max-height 的 transition 写进 .memo-content 基础规则——那会让
    编辑态聚焦/compact 切换时的 max-height 变化也带缓动，出现"慢慢长出来"的怪相。 */
-.memo-item.anim-expand .memo-content{transition:max-height .28s cubic-bezier(.4,0,.2,1);}
+/* ★R255 过渡里必须**保留** box-shadow/background-color：退出编辑时环的淡出与 max-height 收拢是并行的，
+   若这里只写 max-height，加类的瞬间会把正在跑的环淡出掐断（环"啪"地消失）。 */
+.memo-item.anim-expand .memo-content{transition:max-height .28s cubic-bezier(.4,0,.2,1), box-shadow .15s ease, background-color .15s ease;}
 /* 长备忘:列表非聚焦态最多显示约 5 行(7.5em),底部渐隐 + 「展开」;点击进入编辑即完整显示(见 :focus 规则)。
    折叠线(.memo-item:not(.expanded) .memo-content)对列表所有备忘生效,
    但只有"实测溢出"的备忘(.long,由 _syncLong 依据 scrollHeight>clientHeight 判定)才显示渐隐与展开按钮,
@@ -12546,7 +12553,33 @@ function _animMemoExpand(item,on,after){
   }
   setTimeout(end,460);                         /* 兜底：transitionend 被打断/被裁掉也要收尾 */
 }
-function autoResize(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
+/* ★R255 退出编辑的"收拢"（配合 exitMemoEdit）：新 div 落地时先带上编辑态外观（环/底色），
+   非展开态再把 32px→内容高 这段用 min-height 补上，然后**一次性**恢复过渡并清空 inline，
+   让环淡出与高度回落并行跑。
+   ★两个必须注意的点：
+   ① 提交起点前要临时 transition:none —— 否则"设成编辑态"这一步本身被插值，紧接着清空＝反向回原点（等于没动）；
+   ② 两项必须合并在**同一次** transition:none 里提交 —— 分两次做的话，第二次的 transition:none 会把
+      第一次已经跑起来的 box-shadow 过渡掐断（环会"啪"地消失，实测踩过）。
+   animateHeight=false 时只淡出外观（高度收拢交给 _animMemoExpand 的 7.5em 折叠线）。 */
+function _exitChrome(mc,h0,animateHeight){
+  try{
+    if(!mc)return;
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    var h1=mc.getBoundingClientRect().height;
+    var grow=!!animateHeight&&(h0>0)&&(h0>h1+0.5);
+    mc.style.transition='none';
+    mc.style.boxShadow='inset 0 0 0 2px var(--color-primary,#6366f1)';
+    mc.style.background='var(--bg)';
+    if(grow)mc.style.minHeight=h0+'px';
+    void mc.offsetHeight;
+    mc.style.transition='';
+    mc.style.boxShadow='';mc.style.background='';mc.style.minHeight='';
+  }catch(_){}
+}
+/* ★R255 autoResize 顺带记录"编辑态真实高度"：失焦后 :focus 规则立即撤销（32px 最小高回到 20px），
+   exitMemoEdit 是延迟执行的，那时再量已经晚了 → 用它作为退出动画的起点。offsetHeight 不会额外触发布局
+   （上一行刚读过 scrollHeight）。 */
+function autoResize(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';try{ta._hTrack=ta.offsetHeight;}catch(_){}}
 
 // ===== 常量 =====
 var STORAGE_KEY='memo_pro_v5';
@@ -15963,13 +15996,14 @@ function exitMemoEdit(ta,item,keepBar){ /* ★R86c keepBar:焦点切到另一条
   // ★ 本次新增已输入内容 → 转正为普通备忘，清标记(之后清空走确认框而非直接删除)
   if(_freshAddId===id&&text.trim())_freshAddId=null;
   if(!keepBar)kbEditEnd(); /* ★R86c keepBar 时编辑态由新目标持有,勿清 */
-  // 失焦自动收起"展开全文"(回截断;点展开按钮时 blur 先于 button click,click 会重新加 .expanded,最终仍展开)
-  if(item.classList.contains('expanded')){
-    item.classList.remove('expanded');
-    delete expandedMemos[id];
-    var btn=item.querySelector('.memo-expand');
-    if(btn)btn.textContent='展开';
-  }
+  /* ★R255 退出编辑"顺滑收拢"：原来是一帧内「换节点 + 摘 .expanded」——
+     长备忘实测 262→171.5px 单帧掉落（用户："有点卡顿，就是感觉突然收了起来"）。
+     现在拆开：①新 div 先带编辑态外观再淡出（_exitChrome）②展开态高度整段收回到 7.5em 折叠线（_animMemoExpand）
+     ③非展开态 32→内容高 这一段用 min-height 过渡补上（同在 _exitChrome 里并行提交）。 */
+  var _wasExpanded=item.classList.contains('expanded');
+  /* ★R255 起点高度必须在 blur 之前取：失焦后 :focus 撤销、32px 最小高已经回到 20px
+     → 用 autoResize 在编辑期间跟踪的 _hTrack（含最小高），取不到再退化为现量。 */
+  var _h0=0; try{_h0=ta._hTrack||ta.getBoundingClientRect().height;}catch(_){}
   // textarea → 轻量 div(★重新绑定 click 才能再次进入编辑)
   var d=document.createElement('div');
   d.className='memo-content';
@@ -15978,11 +16012,18 @@ function exitMemoEdit(ta,item,keepBar){ /* ★R86c keepBar:焦点切到另一条
   d.innerHTML=hlSearchHtml(renderContentHtml(text));
   d.addEventListener('click',function(e){memoContentClick(e,d,memo||findMemoById(id),item);});
   ta.parentNode.replaceChild(d,ta);
-  // ★维护长备忘截断态:编辑后文本变长/变短 → 增删 .long(截断样式与展开按钮显隐都由 .long 驱动),
-  // 否则刚输入的长内容失焦后不会缩起、也不会出现"展开"按钮。实测溢出决定 .long
-  if(expandedMemos[id])item.classList.add('long'); else _syncLong(item);
-  // 校准虚拟滚动高度
-  setTimeout(function(){vUpdateHeight(id);},0);
+  if(_wasExpanded){
+    _exitChrome(d,0,false);          /* 只淡出环/底色；高度交给下面的 7.5em 折叠动画 */
+    delete expandedMemos[id];
+    var btn=item.querySelector('.memo-expand');
+    if(btn)btn.textContent='展开';
+    /* .long 先保持原值（展开按钮/底部渐隐不闪），动画收完再按实测溢出重判 */
+    _animMemoExpand(item,false,function(){ _syncLong(item); vUpdateHeight(id); });
+  }else{
+    _exitChrome(d,_h0,true);         /* 环淡出 + 32→内容高 并行回落 */
+    _syncLong(item);
+    setTimeout(function(){vUpdateHeight(id);},0);
+  }
   if(!keepBar)flashJustEdited(item);   /* ★R246 收起后指出"刚才是这条"，点外面误触时不再找不到 */
 }
 var _vScheduled=false;
@@ -20423,7 +20464,10 @@ function fitCalGrid(){
      实测网格底到导航顶空出 441px。拉高后由下面的 --cal-pt 把整块（标题+网格）垂直居中，空白上下均分。 */
   var _fill=(window.innerWidth<=560)?1.45:1;
   if(maxCellW>0)cellH=Math.min(cellH,Math.round(maxCellW*_fill));
-  cellH=Math.max(30,Math.min(cellH,104));
+  /* ★R255 下限 30→44：打开当日详情面板后可用高度被吃掉 300+，算出来会一路压到 30px——
+     数字/农历/摘要三层根本放不下（实测 numToTop=0、摘要高 0，格子内容溢出。
+     宁可让整页在"面板打开"这个临时状态下略有滚动，也不把格子压扁到读不了。 */
+  cellH=Math.max(44,Math.min(cellH,104));
   /* ★变量挂在 calendarViewEl 上（不是 grid 上）：两侧的邻月 ghost 不是 grid 的子孙，
      挂 grid 它们取不到 --dcell / --cal-grid-w → 邻月格子尺寸与当月不一致就对不齐了。 */
   calendarViewEl.style.setProperty('--dcell',cellH+'px');
