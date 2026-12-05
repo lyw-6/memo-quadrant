@@ -1284,6 +1284,11 @@ body.no-done-circle .swipe-fore > .checkbox{display:none;}
 /* ★R255 过渡里必须**保留** box-shadow/background-color：退出编辑时环的淡出与 max-height 收拢是并行的，
    若这里只写 max-height，加类的瞬间会把正在跑的环淡出掐断（环"啪"地消失）。 */
 .memo-item.anim-expand .memo-content{transition:max-height .28s cubic-bezier(.4,0,.2,1), box-shadow .15s ease, background-color .15s ease;}
+/* ★R257 退出编辑收拢在移动端也要有过渡：媒体查询里那条 `.memo-content{transition:none}`（同特异性、
+   源码更靠后）会压掉基础规则那三样。给退出期的新 div 挂这个类把它放行 —— 特异性 (0,2,0) > (0,1,0)，
+   且 `_exitChrome` 的 inline `transition:none` 仍能压过它（inline > 样式表）⇒ 起点提交不被插值。
+   ⚠️值必须与 `.memo-content` 基础规则**逐项相同**（同源），否则摘类那一帧会跳。 */
+.memo-content.anim-exit{transition:min-height .18s ease, box-shadow .15s ease, background-color .15s ease;}
 /* 长备忘:列表非聚焦态最多显示约 5 行(7.5em),底部渐隐 + 「展开」;点击进入编辑即完整显示(见 :focus 规则)。
    折叠线(.memo-item:not(.expanded) .memo-content)对列表所有备忘生效,
    但只有"实测溢出"的备忘(.long,由 _syncLong 依据 scrollHeight>clientHeight 判定)才显示渐隐与展开按钮,
@@ -1297,6 +1302,33 @@ body.no-done-circle .swipe-fore > .checkbox{display:none;}
 .memo-item.long:not(.expanded) .memo-content{
   -webkit-mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,.38) 78%,transparent 96%);
   mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,.38) 78%,transparent 96%);
+  /* ★R257 显式钉住 size/repeat：展开动画要从"100%（折叠态遮罩）"插值到"200%（完全显现）"，
+     `auto` 起点不可插值。静态外观与原来逐像素一致（100% 即铺满）。 */
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+/* ★★R257 展开时渐隐遮罩原来**第一帧就整块消失**（`.expanded` 一加，`:not(.expanded)` 立即失配），
+   而高度还要 280ms 才撑开 → 底部半行字先突然变实、然后内容才慢慢长出来（用户："展开有点生硬"）。
+   实测 `mask-image` 的两条渐变**不可插值**（getAnimations() 为空、第一帧直接跳到终值），
+   但 `mask-size` **可插值** → 动画期保留**同一条**渐变，只把它的高度从 100% 拉到 200%：
+   渐变被拉长一倍后，不透明段（55%）已覆盖到元素的 110% ⇒ 元素范围内完全显现，
+   视觉上等价于"遮罩淡出"且全程连续。收起方向反向（200%→100%）由 JS 钉起点。
+   ⚠️只改 size、**绝不动 mask-image 字符串**（一改就没法插值）。 */
+.memo-item.long.mask-hold .memo-content,
+.memo-item.long.anim-expand .memo-content{
+  -webkit-mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,.38) 78%,transparent 96%);
+  mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,.38) 78%,transparent 96%);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+/* 展开方向（JS 加 .anim-up）：遮罩拉长到 200% = 元素范围内完全显现 */
+.memo-item.long.anim-expand.anim-up .memo-content{
+  -webkit-mask-size:100% 200%;mask-size:100% 200%;
+}
+/* 动画期的完整过渡清单（特异性 0,4,0 > 基础那条 0,3,0；mask-size 与 max-height 同时长同缓动） */
+.memo-item.long.anim-expand .memo-content{
+  transition:max-height .28s cubic-bezier(.4,0,.2,1),-webkit-mask-size .28s cubic-bezier(.4,0,.2,1),
+    mask-size .28s cubic-bezier(.4,0,.2,1),box-shadow .15s ease,background-color .15s ease;
 }
 /* 编辑态 / 已展开:完整显示,不再限高(去掉原 50vh 小框限制)。
    注意:选择器需与 .memo-item:not(.expanded) .memo-content 特异性同级且在后方,
@@ -1716,9 +1748,20 @@ html.glass-text-dark [data-theme="glass"] .select-trigger.open{
   .memo-item{content-visibility:auto;contain-intrinsic-size:auto 140px;}
   /* 长备忘渐隐的 mask-image 是移动端光栅化成本(快速滑动时新暴露区域重算慢)→ 移动端改纯截断 */
   .memo-item.long:not(.expanded) .memo-content{-webkit-mask-image:none;mask-image:none;}
+  /* ★R257 动画期同样不挂 mask（那两条 R257 规则在媒体查询之前，特异性相同 → 这里后写者胜） */
+  .memo-item.long.mask-hold .memo-content,
+  .memo-item.long.anim-expand .memo-content{-webkit-mask-image:none;mask-image:none;}
   /* 去掉按压/滚动时的背景过渡动画(transition 期间逐帧重绘) */
   .memo-item{transition:none!important;}
-  .memo-content{transition:none!important;}
+  /* ★★R257 原来这里是 `.memo-content{transition:none!important}` —— 实测它把 R250 的展开/收起高度过渡
+     与 R255 的退出编辑收拢**一起掐掉**（手机 412 宽实测：展开 97.5→234、收起、退出编辑 246→97.5
+     全部一帧到位；桌面同场景平滑）。`!important` 会同时压过
+       ① `.memo-item.anim-expand .memo-content`（特异性更高但没有 !important）；
+       ② `_exitChrome` 的 inline `transition:none`（inline 无 !important 时**输给**样式表 !important
+          → "提交起点不被插值"这一步失效，起点本身被插值）。
+     改法：去掉 !important。同特异性、源码更靠后 → 常态仍然是 none（滚动性能口径一字未改），
+     动画期靠更高特异性的 `.anim-expand` / `.anim-exit` 规则放行。 */
+  .memo-content{transition:none;}
   /* 强化合成层隔离(对比旧版不卡的差异):
      - contain:layout paint style:每个 memo 独立布局/绘制,滚动时只重绘失效的 memo,不再全文档重绘
      - transform:translateZ(0):把每条 memo 提升为独立 GPU 合成层,惯性滚动时主线程不参与,直接 GPU 平移
@@ -3031,10 +3074,14 @@ html.glass-text-dark [data-theme="glass"] .bottom-nav{--nb-surface:rgba(15,23,42
        ★★R236 恢复一点点（用户："不是发白的电灯泡啊，你再看下"——新参考图里泡是**半透 + 左上受光**的）：
        主 alpha .05 → **.12**、停靠 .015 → **.04**。R235 把泡做成 96% 实心白 + 这层几乎为 0
        → 泡内一片死平的白＝"电灯泡"。图里的泡左上有一层柔光、右下略暗，是最明显的特征。
-       仍远低于 R229 的 .46，避免再回到"顶部一坨亮斑"。 */
+       仍远低于 R229 的 .46，避免再回到"顶部一坨亮斑"。
+       ★★R257 加滑行项 `+ N * var(--gl,0)`：`--gl` 是**点击切换视图**滑行期的强度（0=静止）。
+       实测点击切视图时泡只走 CSS `transform .34s` 纯平移，`--mv/--mva/--pill-hx` 全空
+       —— 最高频的路径反而最没有液态感。加这一项后镜面会在滑行期亮起来并跟着 `--pill-hx`/`--mv` 流动。
+       ⚠️不变量：`--gl` 常态为 0 ⇒ 这条与原来**逐像素一致**；长按浮起路径不写 `--gl`（仍是 0）⇒ 浮起观感不变。 */
     radial-gradient(calc(140% + 40% * var(--mva,0)) 62% at calc(var(--pill-hx,50%) + var(--mv,0) * 9%) -46%,
-      rgba(255,255,255,calc(.12 * var(--lp))) 0%,
-      rgba(255,255,255,calc(.04 * var(--lp))) 40%,
+      rgba(255,255,255,calc(.12 * var(--lp) + .20 * var(--gl,0))) 0%,
+      rgba(255,255,255,calc(.04 * var(--lp) + .07 * var(--gl,0))) 40%,
       transparent 72%),
     /* ② ★R184 底部焦散：光穿过玻璃在底缘汇聚出的那道亮弧 —— 静态就在暗示"泡有厚度"。
        alpha 与 --lp 同乘 → 常态完全透明（不浮起时的观感一字未改），只有浮起/归位段看得见。
@@ -3092,6 +3139,17 @@ html.glass-text-dark [data-theme="glass"] .bottom-nav{--nb-surface:rgba(15,23,42
        再弹回 304.2（**过冲 13.5px、耗时 580ms**）＝用户说的"切换图标会有很强的弹性 / 手机端还有 Q 弹"。
        改成标准缓出（同 .22,.61,.36,1，与入场滑行同族），并发时长 .42s→.34s。 */
     box-shadow .3s ease, border-color .3s ease, border-width .3s ease;
+}
+/* ★★R257 点击切换视图滑行期的「拖尾影」。
+   为什么用伪元素而不是加在 .nav-pill 自己的 box-shadow 上：那条 box-shadow 的**层数与 inset 标记
+   必须与 `.nav-pill.lift` 逐层对齐**（R182①：对不齐就整条不插值），加一层就要两边同步改、还会挤掉
+   烟测按层序解析的探针（m1() 取第 1 层、glow() 取倒数第二层）。伪元素有自己独立的层结构 ⇒ 零风险。
+   `z-index:-1` 落在泡自己的背景之下、栏背景之上；`--gl` 常态为 0 ⇒ alpha/模糊/偏移全为 0，逐像素不可见。
+   ⚠️这里**不能**写 transition：每帧由 JS 写 --gl，写了过渡会每帧重启、影子永远追不上。 */
+.nav-pill::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  box-shadow:calc(var(--mv,0) * -8px) calc(5px * var(--gl,0)) max(0px, calc(20px * var(--gl,0)))
+    calc(-3px * var(--gl,0)) rgba(0,0,0,calc(.20 * var(--gl,0)));
 }
 .bottom-nav.batch-mode .nav-pill{opacity:0;}
 /* ===== ★R170 底栏长按浮起：导航栏变大 + 胶囊浮起 + 选中项换填充图标 =====
@@ -12534,15 +12592,28 @@ function _animMemoExpand(item,on,after){
     if(done)return; done=true;
     if(item._expandToken!==token){ mc.removeEventListener('transitionend',onEnd); return; }
     item.classList.remove('anim-expand');
+    /* ★R257 收尾把方向类与 inline mask-size 一起清掉，别留脏值给下一次（收起/展开方向相反） */
+    item.classList.remove('anim-up');item.classList.remove('mask-hold');
     mc.style.maxHeight='';mc.style.overflow='';
+    mc.style.webkitMaskSize='';mc.style.maskSize='';
     mc.removeEventListener('transitionend',onEnd);
     finish();
   };
   var onEnd=function(e){ if(e.target===mc&&e.propertyName==='max-height')end(); };
   mc.style.maxHeight=h0+'px';       /* 起点锁成像素：collapsed 的 7.5em / expanded 的实际高都先归一到 px */
   mc.style.overflow='hidden';
+  /* ★R257 收起方向的遮罩起点：展开态没有 mask（完全显现），直接加 .anim-expand 会让遮罩以 100%
+     一帧出现 → 底部 45% 突然变淡。先挂 .mask-hold（只给 mask-image、不带 transition）并把 size
+     钉成 200%（= 完全显现，与展开态逐像素等价）提交成起点，再交给 CSS 规则过渡回 100%。
+     ⚠️必须先有 mask-image 再谈 size：mask-image 从 none 变渐变是离散切换，会在中途跳。 */
+  if(!on){
+    item.classList.add('mask-hold');
+    mc.style.webkitMaskSize='100% 200%';mc.style.maskSize='100% 200%';
+  }
   void mc.offsetHeight;             /* 读一次布局，让"起点"成为已提交的样式 */
+  if(!on){ mc.style.webkitMaskSize='';mc.style.maskSize=''; }
   item.classList.add('anim-expand');
+  if(on)item.classList.add('anim-up');   /* ★R257 展开方向：遮罩拉长到 200% = 淡出 */
   mc.addEventListener('transitionend',onEnd);
   if(on){
     item.classList.add('expanded');            /* 去遮罩、放开 CSS 限高（inline 仍然赢） */
@@ -12567,6 +12638,10 @@ function _exitChrome(mc,h0,animateHeight){
     if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     var h1=mc.getBoundingClientRect().height;
     var grow=!!animateHeight&&(h0>0)&&(h0>h1+0.5);
+    /* ★R257 移动端媒体查询的 `.memo-content{transition:none}` 会压掉基础规则那三样过渡（实测手机上
+       退出编辑 246→97.5 / 32→20 全部一帧到位）。挂 .anim-exit 把退出期的过渡放行；
+       下面那句 inline transition:none 仍然压得过它（inline > 样式表），起点提交不受影响。 */
+    mc.classList.add('anim-exit');
     mc.style.transition='none';
     mc.style.boxShadow='inset 0 0 0 2px var(--color-primary,#6366f1)';
     mc.style.background='var(--bg)';
@@ -12574,6 +12649,8 @@ function _exitChrome(mc,h0,animateHeight){
     void mc.offsetHeight;
     mc.style.transition='';
     mc.style.boxShadow='';mc.style.background='';mc.style.minHeight='';
+    /* 淡出跑完再摘类，别在过渡中途改 transition 清单（会掐断正在跑的 box-shadow/background-color） */
+    setTimeout(function(){try{mc.classList.remove('anim-exit');}catch(_){}},420);
   }catch(_){}
 }
 /* ★R255 autoResize 顺带记录"编辑态真实高度"：失焦后 :focus 规则立即撤销（32px 最小高回到 20px），
@@ -14034,6 +14111,8 @@ function _navEnterLift(startIdx,pressX){
   if(!nav||nav.classList.contains('batch-mode'))return;
   var tabs0=nav.querySelectorAll('.nav-tab');
   if(!tabs0.length)return;
+  /* ★R257 点击滑行还没跑完就长按 → 先把滑行运动学清零，别让它的 --gl/--mv 渗进浮起第一帧 */
+  if(typeof _navGlideStop==='function')_navGlideStop();
   _navLift.lifting=true;
   _navLift.settling=false;          /* 接管 settle：撤销归位动画，回到跟手 */
   _navLift.entering=true;           /* ★R172① 入场滑行：位置/尺寸交给 CSS 过渡（老选中位 → 按下的 tab） */
@@ -14304,6 +14383,49 @@ function _ensureNavPill(){
   }
   return _navPillEl;
 }
+/* ★★R257 点击切换视图的滑行期运动学（拖尾影 + 镜面流动）。
+   背景：实测点击切视图时泡只走 CSS `transform .34s` 纯平移，`--mv/--mva/--pill-hx` 全是 (none)
+   —— 最高频的路径反而最没有液态感（长按拖动那套运动学全开）。
+   做法与入场滑行期同一条纪律：**只读** rect 逐帧算速度，**绝不写 width/transform**
+   （一写就把 CSS 过渡打断成瞬移），只写 CSS 变量；结束/被打断时清零，别留脏值给下一次或浮起第一帧。 */
+var NAV_GLIDE_MS=360;      /* 与泡 transform 的 .34s 对齐 + 一点余量 */
+var NAV_GLIDE_TAIL=200;    /* 滑行结束后影子收干净的时长 */
+var NAV_GLIDE_VMAX=1.8;    /* px/ms 视为满速：点击滑行起步斜率 ≈ 距离×2.77/340ms，跨 222px ≈ 1.8px/ms */
+var _navGlide={raf:0,t0:0,lastX:null,lastT:0,v:0};
+function _navGlideStart(){
+  var pill=_ensureNavPill(); if(!pill)return;
+  var g=_navGlide;
+  if(g.raf)cancelAnimationFrame(g.raf);
+  g.t0=_navNow();g.lastX=null;g.lastT=0;g.v=0;
+  g.raf=requestAnimationFrame(_navGlideFrame);
+}
+function _navGlideStop(){
+  var g=_navGlide;
+  if(g.raf){cancelAnimationFrame(g.raf);g.raf=0;}
+  g.lastX=null;g.v=0;
+  var pill=_ensureNavPill();
+  /* 清零：--gl 决定拖尾影/镜面 alpha，留脏值会让泡停在"有影子"的状态 */
+  if(pill){pill.style.setProperty('--gl','0');_navMotion(pill,0);}
+}
+function _navGlideFrame(){
+  var g=_navGlide,pill=_ensureNavPill(),nav=document.getElementById('bottomNav');
+  /* 浮起/归位/入场滑行一律让位：那三条路径自己写 --mv/--mva，两套同时写会互相打架 */
+  if(!pill||!nav||_navLift.lifting||_navLift.settling||_navLift.entering){_navGlideStop();return;}
+  var now=_navNow(),r=pill.getBoundingClientRect(),cx=r.left+r.width/2;
+  if(g.lastX!=null&&now>g.lastT){
+    var inst=(cx-g.lastX)/(now-g.lastT);      /* px/ms，泡**自身**速度（运动学量用泡自身速度） */
+    g.v+=(inst-g.v)*0.5;                      /* 快通道低通（同 R186 前馈通道）：2~3 帧收敛 */
+  }
+  g.lastX=cx;g.lastT=now;
+  var el=now-g.t0;
+  var k=Math.max(0,Math.min(1,Math.abs(g.v)/NAV_GLIDE_VMAX));
+  var fade=el>NAV_GLIDE_MS?Math.max(0,1-(el-NAV_GLIDE_MS)/NAV_GLIDE_TAIL):1;
+  pill.style.setProperty('--gl',(k*fade).toFixed(3));
+  _navMotion(pill,g.v/NAV_GLIDE_VMAX);
+  _navSheen(pill,nav.getBoundingClientRect(),cx);
+  if(el>NAV_GLIDE_MS+NAV_GLIDE_TAIL){_navGlideStop();return;}
+  g.raf=requestAnimationFrame(_navGlideFrame);
+}
 function positionNavPill(retry){
   var nav=document.getElementById('bottomNav');
   if(!nav)return;
@@ -14326,6 +14448,11 @@ function positionNavPill(retry){
   pill.style.width=w+'px';
   pill.style.transform='translateX('+l+'px)';
   pill.style.opacity='1';
+  /* ★R257 只有**真的换了位置/宽度**才起滑行运动学 —— resize / ResizeObserver / focus 的重排
+     位置没变，不该冒出一段拖尾影。 */
+  var pl=pill._lastL,pw=pill._lastW;
+  pill._lastL=l;pill._lastW=w;
+  if(pl!=null&&(Math.abs(l-pl)>4||Math.abs(w-pw)>4))_navGlideStart();
 }
 window.addEventListener('resize',function(){positionNavPill();if(typeof fitCalGrid==='function'&&document.getElementById('calendarView')&&document.getElementById('calendarView').style.display!=='none')fitCalGrid();});
 window.addEventListener('focus',function(){positionNavPill();});
