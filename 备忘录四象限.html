@@ -17357,6 +17357,48 @@ document.addEventListener('keydown',function(e){
     else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();redo();}
   }
 });
+/* ★R258 Android 返回键：壳里原逻辑是 canGoBack() 否则 super.onBackPressed()，单页应用无 history
+   ⇒ 恒 false ⇒ 编辑到一半按返回直接杀进程（丢未保存输入）。改为「先问 H5，H5 说没事了才退出」。
+   返回 true = 已消费（原生别退）；false = 没有可关的东西，原生可以退。
+   顺序 = 从最上层浮层往下，逐层只关最上面那一层（一次返回只做一件事，别一次全关）。 */
+window.__onAndroidBack=function(){
+  try{
+    /* 1. 确认框：等同点「取消」（不能替用户点确定） */
+    var bd=document.querySelector('.confirm-backdrop');
+    if(bd){var c=bd.querySelector('.confirm-btn.cancel');if(c){c.click();return true;}}
+    /* 2. 密码框：只消费不关闭 —— 返回键绝不能绕过/关掉它（关掉等于绕过加锁） */
+    if(document.querySelector('.lock-modal-mask'))return true;
+    /* 3. 时间选择器 */
+    var pk=document.getElementById('picker-overlay');
+    if(pk&&pk.classList.contains('open')){try{closePicker();}catch(_){}return true;}
+    /* 4. 全屏编辑器：走它自己的 Escape 分支（closeFs 内含空内容丢弃等收尾） */
+    if(document.body.classList.contains('fs-editing')){
+      try{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));}catch(_){}
+      return true;
+    }
+    /* 5. 四象限格子全屏 */
+    var qf=document.querySelector('.quadrant-cell.fs-active');
+    if(qf){qf.classList.remove('fs-active');document.body.classList.remove('q-fs');fsQuadrant=-1;
+      var qb=qf.querySelector('.cell-fs');if(qb)qb.innerHTML=FS_ICON;return true;}
+    /* 6. 顶栏「更多」菜单 */
+    var hm=document.getElementById('headerMore');
+    if(hm&&hm.classList.contains('open')){try{closeHeaderMore();}catch(_){}return true;}
+    /* 7. 下拉菜单（分类/排序/筛选等） */
+    if(document.querySelector('.select-dropdown.open,.cat-dropdown.open')){try{closeAllDropdowns();}catch(_){}return true;}
+    /* 8. 设置面板 */
+    var sp=document.getElementById('settings-panel');
+    if(sp&&sp.classList.contains('open')){try{closeSettings();}catch(_){}return true;}
+    /* 9. 搜索栏 */
+    var sb=document.getElementById('searchBar');
+    if(sb&&sb.classList.contains('active')){try{toggleSearch(false);}catch(_){}return true;}
+    /* 10. 就地编辑：blur 即走 _deferExit→exitMemoEdit（与 R252 的 Esc 同一条路） */
+    var ae=document.activeElement;
+    if(ae&&ae.closest&&ae.closest('.memo-item')&&(ae.isContentEditable||ae.tagName==='TEXTAREA')){try{ae.blur();}catch(_){}return true;}
+    /* 11. 多选模式 */
+    if(document.body.classList.contains('batch-on')){try{cancelBatch();}catch(_){}return true;}
+  }catch(_){}
+  return false;   /* 没有可关的 → 原生可以退出应用 */
+};
 /* ★R91 键盘快捷键体系（列表视图）：光标游走 + 编辑/完成/删除/重命名 + 搜索/新建/切视图 + 速查面板 */
 var kbCursorId=null;
 function kbCursorItems(){
@@ -18963,12 +19005,26 @@ function clearArchive(anchor){
 }
 
 // ===== 导入导出 =====
+/* ★R258 统一保存出口：WebView 里 blob + a[download] 静默失败（无 DownloadListener 就没反应），
+   APK 化后导出是数据唯一逃生口（localStorage 随清除应用数据/重装蒸发）→ 必须走原生桥。
+   浏览器里没有 AndroidBridge ⇒ 自动回落原路径，行为零变化。 */
+function _saveFile(filename,mime,text){
+  try{
+    var B=window.AndroidBridge;
+    if(B&&typeof B.saveFile==='function'){
+      var r=B.saveFile(filename,mime,text);      /* 返回 true=已落盘；false/异常=回落浏览器路径 */
+      if(r===true)return true;
+    }
+  }catch(_e){}
+  var blob=new Blob([text],{type:mime});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  return false;
+}
 function exportData(){
   var data={memos:memos,deleted:deleted,archived:archived,categories:categories,stats:stats,daySummaries:daySummaries,weekStart:weekStart,viewPrefs:viewPrefs,batchEnabled:batchEnabled,memo_groups:memo_groups,collapsedGroups:collapsedGroups,bgCustom:localStorage.getItem('memo_glass_bg_custom')||null,version:9,exportedAt:new Date().toISOString()};
-  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');a.href=url;a.download='备忘录备份_'+new Date().toISOString().slice(0,10)+'.json';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  _saveFile('备忘录备份_'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify(data,null,2));
   try{localStorage.setItem('memo_last_export',String(Date.now()));}catch(_e){} /* ★R252 备份提醒口径 */
   if(typeof refreshBackupHint==='function')refreshBackupHint();
   showToast('导出成功（含归档/分组/背景）');
@@ -19042,10 +19098,7 @@ function exportTxt(){
     else{for(var i=0;i<items.length;i++){lines.push((i+1)+'. '+(items[i].text||'').replace(/\s+/g,' ').trim());}}
     lines.push('');
   }
-  var blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');a.href=url;a.download='备忘录_'+new Date().toISOString().slice(0,10)+'.txt';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  _saveFile('备忘录_'+new Date().toISOString().slice(0,10)+'.txt','text/plain;charset=utf-8',lines.join('\n'));
   showToast('已导出 TXT');
 }
 /* ★R91 导出 Markdown：按分类分组，待办保留 [ ]/[x]，附带置顶/分组/截止等元信息 */
@@ -19088,10 +19141,7 @@ function exportMarkdown(){
     }
     lines.push('');
   }
-  var blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');a.href=url;a.download='备忘录_'+new Date().toISOString().slice(0,10)+'.md';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  _saveFile('备忘录_'+new Date().toISOString().slice(0,10)+'.md','text/markdown;charset=utf-8',lines.join('\n'));
   showToast('已导出 Markdown');
 }
 /* ★R91 本地数据快照：每天首次打开自动留 1 份，最多 7 份，超限先丢最旧的（至少保留 1 份）；
