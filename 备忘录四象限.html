@@ -13124,7 +13124,7 @@ function loadData(){
   }catch(e){memos=[];deleted=[];archived=[];stats={totalCreated:0,totalCompleted:0};categories=getDefaultCategories();}
 }
 function getDefaultCategories(){var r={};for(var k in DEFAULT_CATEGORIES)r[k]={label:DEFAULT_CATEGORIES[k].label,color:DEFAULT_CATEGORIES[k].color};return r;}
-function saveData(){var data={memos:memos,deleted:deleted,archived:archived,categories:categories,stats:stats,daySummaries:daySummaries,weekStart:weekStart,viewPrefs:viewPrefs,batchEnabled:batchEnabled,memo_groups:memo_groups,collapsedGroups:collapsedGroups,lockHash:lockHash,adminHash:adminHash,lockHint:lockHint,version:7};localStorage.setItem(STORAGE_KEY,JSON.stringify(data));_calRev=(typeof _calRev==='number'?_calRev:0)+1;updateStats();showSaveHint();scheduleCommit();}
+function saveData(){var data={memos:memos,deleted:deleted,archived:archived,categories:categories,stats:stats,daySummaries:daySummaries,weekStart:weekStart,viewPrefs:viewPrefs,batchEnabled:batchEnabled,memo_groups:memo_groups,collapsedGroups:collapsedGroups,lockHash:lockHash,adminHash:adminHash,lockHint:lockHint,version:7};localStorage.setItem(STORAGE_KEY,JSON.stringify(data));_calRev=(typeof _calRev==='number'?_calRev:0)+1;updateStats();showSaveHint();scheduleCommit();_syncNativeReminders();}
 function showSaveHint(){}
 function generateId(){return 'm'+Date.now().toString(36)+Math.random().toString(36).substr(2,6);}
 function generateCatKey(){return 'c'+Date.now().toString(36)+Math.random().toString(36).substr(2,4);}
@@ -13348,7 +13348,63 @@ function focusMemoInList(id){
 function startRemindWatch(){
   setInterval(remindScan,60000);
   setTimeout(remindScan,1500);
+  _syncNativeReminders();   /* ★R259 APK：启动即把当前清单快照交给原生（对齐开机/更新后的闹钟状态） */
 }
+/* ★★R259 到期系统提醒（APK）：WebView 不实现 Web Notification API（window.Notification === undefined），
+   H5 侧 _notifySystem 在 APK 里恒早退 ⇒ 到期提醒在 APP 里完全没有。改为原生 AlarmManager 定时 + NotificationManager：
+   H5 只负责把「未完成 + 有截止时间 + 未来」的备忘快照（id/at/text）交给 AndroidBridge.syncReminders，
+   原生负责定时、开机恢复、到点弹通知；开关关闭时传 [] = 撤销全部已排闹钟。
+   防抖 420ms：输入期 saveData 每次击键都调 → 不能每次都过桥（原生要全量撤旧排新）。浏览器无桥 = 空操作。 */
+var _remSyncTimer=null;
+function _syncNativeReminders(){
+  try{
+    var B=window.AndroidBridge;
+    if(!B||typeof B.syncReminders!=='function')return;
+    if(_remSyncTimer)clearTimeout(_remSyncTimer);
+    _remSyncTimer=setTimeout(function(){
+      _remSyncTimer=null;
+      try{
+        var B2=window.AndroidBridge;
+        if(!B2||typeof B2.syncReminders!=='function')return;
+        var list=[];
+        var permOk=(typeof B2.hasNotificationPermission!=='function')||B2.hasNotificationPermission();
+        if(localStorage.getItem('memo_notify')==='on'&&permOk){
+          var now=Date.now();
+          for(var i=0;i<memos.length;i++){
+            var m=memos[i];
+            if(!m||m.done||!m.deadline)continue;
+            var t=new Date(m.deadline).getTime();
+            if(isNaN(t)||t<=now)continue;   /* 已过期的不排闹钟：到期时应用内横幅负责，原生只放未来时点 */
+            list.push({id:String(m.id),at:t,text:(m.text||'').replace(/\s+/g,' ').slice(0,80)});
+          }
+        }
+        B2.syncReminders(JSON.stringify(list));
+      }catch(_){}
+    },420);
+  }catch(_){}
+}
+/* ★R259 原生权限请求回调：Android 13+ 的 POST_NOTIFICATIONS 是异步弹框，结果由壳侧 evaluateJavascript 回来；
+   8 以下/已授权时原生也会立刻回调 true/false，H5 只认这一个出口。 */
+window.__onAndroidNotifPermission=function(granted){
+  try{
+    var ntf=document.getElementById('notify-toggle');
+    if(granted){
+      try{localStorage.setItem('memo_notify','on');}catch(_){}
+      if(ntf)ntf.checked=true;
+      _syncNativeReminders();
+      showToast('已开启系统通知');
+    }else{
+      try{localStorage.removeItem('memo_notify');}catch(_){}
+      if(ntf)ntf.checked=false;
+      _syncNativeReminders();
+      showToast('通知权限未授予');
+    }
+  }catch(_){}
+};
+/* ★R259 点通知打开对应备忘（原生把 memo_id 带进来；冷启动时壳侧等页面加载完再调）。 */
+window.__onAndroidOpenMemo=function(id){
+  try{ if(id&&typeof focusMemoInList==='function')focusMemoInList(String(id)); }catch(_){}
+};
 
 /* ===== R210 清单模板：独立存储（不进备忘数据/备份 JSON 由 exportData 的自定义范围决定——
    模板挂 localStorage 独立键，导出 JSON 不含模板，重装后需重建；标签定位：卡片「更多→存为模板」） ===== */
@@ -22345,12 +22401,31 @@ function bindEvents(){
       showToast(sdc.checked?'已显示完成圆圈':'已隐藏完成圆圈，右滑仍可完成');
     });
   }
-  /* ★R205 到期系统通知开关：勾选时当场请求 Notification 权限（须用户手势），拒绝则回弹 */
+  /* ★R205 到期系统通知开关：勾选时当场请求 Notification 权限（须用户手势），拒绝则回弹
+     ★R259 APK：WebView 没有 Notification API ⇒ 走原生桥（AlarmManager + 通知权限）；说明文案同步改口径。 */
   var ntf=document.getElementById('notify-toggle');
   if(ntf){
-    try{ntf.checked=localStorage.getItem('memo_notify')==='on'&&window.Notification&&Notification.permission==='granted';}catch(_){ntf.checked=false;}
+    var _nativeNotif=function(){try{var B=window.AndroidBridge;return !!(B&&typeof B.syncReminders==='function');}catch(_){return false;}};
+    try{
+      if(_nativeNotif()){
+        ntf.checked=localStorage.getItem('memo_notify')==='on'&&!!window.AndroidBridge.hasNotificationPermission();
+        var nrow=ntf.closest?ntf.closest('.setting-row'):null;
+        var nnote=nrow&&nrow.nextElementSibling;
+        if(nnote&&nnote.classList&&nnote.classList.contains('sec-note'))
+          nnote.textContent='开启后请求系统通知权限；到期的未完成备忘（12 小时内）会在到期时发出系统通知，应用无需保持开启。';
+      }else{
+        ntf.checked=localStorage.getItem('memo_notify')==='on'&&window.Notification&&Notification.permission==='granted';
+      }
+    }catch(_){ntf.checked=false;}
     ntf.addEventListener('change',function(){
       try{
+        if(_nativeNotif()){
+          var B=window.AndroidBridge;
+          if(!ntf.checked){localStorage.removeItem('memo_notify');_syncNativeReminders();showToast('已关闭系统通知');return;}
+          if(B.hasNotificationPermission()){localStorage.setItem('memo_notify','on');_syncNativeReminders();showToast('已开启系统通知');return;}
+          B.requestNotificationPermission();   /* 结果走 window.__onAndroidNotifPermission(granted) */
+          return;
+        }
         if(!ntf.checked){localStorage.removeItem('memo_notify');showToast('已关闭系统通知');return;}
         if(!window.Notification){showToast('此浏览器不支持系统通知');ntf.checked=false;return;}
         if(Notification.permission==='granted'){localStorage.setItem('memo_notify','on');showToast('已开启系统通知');return;}
