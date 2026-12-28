@@ -227,7 +227,15 @@ body.bg-active::before{opacity:1;background-image:var(--bg-tint,linear-gradient(
 body.bg-active{background:transparent;}
 body.glass-bg-aurora::before,body.glass-bg-dawn::before,body.glass-bg-sky::before,body.glass-bg-meadow::before,body.glass-bg-dusk::before,body.glass-bg-custom::before{opacity:1;}
 /* 自定义图由 JS 写入 body 的 --glass-bg-image(见 applyGlassBg)，同样走此固定层 */
-.container{max-width:720px;margin:0 auto;padding-top:calc(var(--sat,0px) + env(safe-area-inset-top));}
+.container{max-width:720px;margin:0 auto;padding-top:var(--sat,env(safe-area-inset-top,0px));} /* ★R260 APK 顶部避让单一来源：--sat（原生精确值）优先，未注入才回落 env；原 calc(var(--sat,0px)+env(...)) 与 .header 的 env 三重叠加 → 顶部空出 2~3 倍状态栏高度 */
+/* ★R260 仅 Android APP（检测到原生桥时给 html 加 .apk）整体字重 +100：手机中文字体 Regular 在正文档偏细。
+   body 基准 400→500 靠继承作用于全部未显式声明字重的正文；显式 400 的小字（底栏标签/副标题/计数）同步提。
+   选中标签提到 600，保留「未选中 500 / 选中 600」的一档差；其余 500/600/700 不动，层级间距不塌。放在前部而不用末尾位置：①特异性 html.apk X 已足够压过媒体块内的 X ②保住末尾「560/380 媒体块收尾」的结构断言。 */
+html.apk body{font-weight:500;}
+html.apk .nav-tab{font-weight:500;}
+html.apk .nav-tab.active .nav-label{font-weight:600;}
+html.apk .app-sub{font-weight:500;}
+html.apk .filter-chip .count{font-weight:500;}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:nowrap;}
 .header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--text);flex-shrink:0;cursor:pointer;}
 .header h1:hover{opacity:.85;}
@@ -2489,7 +2497,7 @@ body.bloom-on .toast{opacity:0;transform:translateX(-50%) translateY(80px);point
 @media (min-width:769px){.container{max-width:720px;}.quadrant-view{gap:12px;}.quadrant-cell{min-height:200px;padding:14px;}} /* ★R53:桌面端 820→720,卡片不再通栏过宽,与基础容器宽度一致 */
 /* 移动端：窄屏收口，避免 filter-bar 多行堆叠、header 拥挤 */
 @media (max-width:560px){
-  .header{gap:6px;padding-top:env(safe-area-inset-top);}
+  .header{gap:6px;padding-top:0;} /* ★R260 顶部避让统一由 .container 的 --sat 负责（此处原来再加一次 env(safe-area-inset-top)，与 .container 叠加成双倍状态栏间距） */
   .view-select #view-trigger-label{display:none;}
   .view-select .select-trigger{min-width:34px;padding:0 7px;}
   .filter-bar .select-trigger{padding:2px 6px;}
@@ -13350,6 +13358,48 @@ function startRemindWatch(){
   setTimeout(remindScan,1500);
   _syncNativeReminders();   /* ★R259 APK：启动即把当前清单快照交给原生（对齐开机/更新后的闹钟状态） */
 }
+/* ★★R260 APK 原生外观桥接（状态栏图标深浅 + 顶部避让）：
+   ① 状态栏透明、内容延伸到其下 ⇒ 图标颜色必须随页面背景明暗同步。壳侧 applyBarAppearance 原先深浅写反
+      且 H5 从未调用 ⇒ 图标与背景同色、看不清。判定：dark 主题=深背景；glass 看 html.glass-text-dark
+      （自定义深色背景时置位）；其余（light/green/浅色玻璃）=浅背景。lightBackground=true 表示背景浅→深色图标。
+   ② 顶部避让用原生 getStatusBarHeight()（CSS px）兜底写 --sat（壳也会注入，同源同值，防注入时序丢失）。 */
+function _isAndroidApp(){
+  try{return !!(window.AndroidBridge&&typeof window.AndroidBridge.setStatusBarLight==='function');}catch(_){return false;}
+}
+function _isDarkSurface(){
+  try{
+    var t=document.documentElement.getAttribute('data-theme')||'light';
+    if(t==='dark')return true;
+    if(t==='glass')return document.documentElement.classList.contains('glass-text-dark');
+    return false;
+  }catch(_){return false;}
+}
+function _syncAndroidBars(){
+  if(!_isAndroidApp())return;
+  try{window.AndroidBridge.setStatusBarLight(!_isDarkSurface());}catch(_){}
+}
+function initAndroidChrome(){
+  if(!_isAndroidApp())return;
+  document.documentElement.classList.add('apk');   /* 开启 html.apk 字重提一档 */
+  var pull=function(){
+    try{
+      if(typeof window.AndroidBridge.getStatusBarHeight==='function'){
+        var h=Number(window.AndroidBridge.getStatusBarHeight());
+        if(isFinite(h)&&h>0)document.documentElement.style.setProperty('--sat',h.toFixed(1)+'px');
+      }
+    }catch(_){}
+  };
+  pull();
+  _syncAndroidBars();
+  setTimeout(pull,400);setTimeout(_syncAndroidBars,400);
+  try{
+    var _barT=null;
+    new MutationObserver(function(){
+      if(_barT)clearTimeout(_barT);
+      _barT=setTimeout(_syncAndroidBars,40);
+    }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+  }catch(_){}
+}
 /* ★★R259 到期系统提醒（APK）：WebView 不实现 Web Notification API（window.Notification === undefined），
    H5 侧 _notifySystem 在 APK 里恒早退 ⇒ 到期提醒在 APP 里完全没有。改为原生 AlarmManager 定时 + NotificationManager：
    H5 只负责把「未完成 + 有截止时间 + 未来」的备忘快照（id/at/text）交给 AndroidBridge.syncReminders，
@@ -22949,6 +22999,7 @@ function init(){
     }
   },30000);
   startRemindWatch(); /* ★R205 到期提醒扫描（60s 轮询 + 启动后 1.5s 首扫） */
+  initAndroidChrome(); /* ★R260 APK：状态栏图标深浅随主题同步 + --sat 顶部避让 + html.apk 字重 */
   // 窗口缩放(或键盘收起 innerHeight 回升)后若正在编辑，重新滚动确保底部操作区顶到键盘上方。
   window.addEventListener('resize',function(){
     if(!document.body.classList.contains('kb-edit')){_vhRef=window.innerHeight||0;return;}
