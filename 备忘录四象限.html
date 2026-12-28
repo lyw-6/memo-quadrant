@@ -238,6 +238,9 @@ html.apk .app-sub{font-weight:500;}
 html.apk .filter-chip .count{font-weight:500;}
 /* ★★R261 顶栏重构（去掉固定品牌块 → 状态分段进顶栏 → 第二行筛选去白卡底）。
    用新选择器叠加覆盖，保留原 .filter-chip/.filter-bar 规则字面量（烟测多处源码正则依赖它们存在）。 */
+/* ★R263 非备忘录视图（四象限/日历/回收站/统计）整条顶栏隐藏——那里用不到搜索/设置/状态筛选 */
+body.top-toolbar-off .header{display:none!important;}
+body.top-toolbar-off .container{padding-top:calc(var(--sat,env(safe-area-inset-top,0px)) + 6px);}
 .container .header{gap:8px;margin-bottom:8px;height:32px;} /* ★固定 32px 高：列表（chips 30px）与非列表（按钮 28px）切视图时顶栏高度不跳，避免下方整页内容上移 */
 .status-seg{display:flex;align-items:center;gap:4px;min-width:0;flex:0 0 auto;margin-right:auto;}
 .status-seg .filter-chip{flex:0 0 auto;height:30px;padding:2px 9px;font-size:12px;border-radius:15px;line-height:1.2;}
@@ -2211,23 +2214,31 @@ body.glass-bg-dusk{--glass-bg-image:radial-gradient(1000px 640px at 4% -10%,rgba
 .ac-row{display:flex;align-items:center;gap:10px;padding:6px 2px 2px;flex-wrap:wrap;}
 [data-theme="dark"] .ac-row,[data-theme="green"] .ac-row{display:none;} /* ★R74 仅日间/玻璃可个性化主题色,其余主题整行不出现 */
 .ac-title{font-size:12px;color:var(--text-secondary);flex:none;}
+/* ★R263 主题色/背景色块风格统一：
+   ① 形状语言统一（不再「主题色圆点 / 背景圆角方块」两套）：两组都用圆角方块（9px）＋同一尺寸 28px/44px 比例。
+   ② 选中框统一：所有色块基础态 border-color:transparent + 轻投影；选中态只叠一圈「底色间隔 + 主文字色外环」
+      （box-shadow 0 0 0 2px card-bg, 0 0 0 4px text），不再同时改 border-color → 消除极光那种粗双圈。
+   ③ 主题色新增「极简黑」：单色 --color-primary=#111827，选中态/胶囊/按钮全走黑白灰。 */
 .accent-swatches{display:flex;gap:9px;flex-wrap:wrap;flex:1 1 auto;}
-.ac-swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;box-shadow:0 1px 4px rgba(0,0,0,.14);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent;}
-.ac-swatch:hover{transform:scale(1.12);}
+.ac-swatch{width:28px;height:28px;border-radius:10px;border:none;box-shadow:0 1px 4px rgba(0,0,0,.14);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent;}
+.ac-swatch:hover{transform:translateY(-2px);}
 .ac-swatch.active{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--text);}
-.ac-swatch svg{width:12px;height:12px;color:#fff;opacity:0;}
+.ac-swatch svg{width:13px;height:13px;color:#fff;opacity:0;}
 .ac-swatch.active svg{opacity:1;}
 .ac-swatch.default{position:relative;overflow:hidden;}
 .ac-swatch.default::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:50%;background:rgba(255,255,255,.55);} /* 「跟随主题」=左半实色+右半浅色(斜分示意) */
+.ac-swatch.mono{background:linear-gradient(135deg,#f8fafc 0 50%,#111827 50% 100%);box-shadow:inset 0 0 0 1px rgba(15,23,42,.16),0 1px 4px rgba(0,0,0,.14);}
+.ac-swatch.mono.active{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--text),inset 0 0 0 1px rgba(15,23,42,.16);}
+.ac-swatch.mono svg{color:#fff;filter:drop-shadow(0 0 2px #000);}
 .bg-swatches{display:flex;gap:10px;flex-wrap:wrap;padding:8px 2px 4px;}
 .bg-swatch{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-size:11px;color:var(--text-secondary);}
 /* ★R101 全部色块统一 inset 细描边（对齐 R100 自定义块）：浅色渐变（如 sky/meadow 起点）贴浅底时
    边缘同样会「融化」，统一描边后每个色块边缘都有清晰定义，风格一致 */
 /* ★R103b 色块边框不均：任何半透明 inset 叠渐变天生不均（浅段看不见、深段泛白线）→
    预设块去掉 inset，边缘定义交给均匀投影；自定义块纯色不受影响 */
-.bg-swatch .sw-prev{width:44px;height:44px;border-radius:12px;border:2px solid transparent;box-shadow:0 2px 8px rgba(0,0,0,.14);transition:transform .15s,border-color .15s;}
+.bg-swatch .sw-prev{width:44px;height:44px;border-radius:10px;border:none;box-shadow:0 1px 4px rgba(0,0,0,.14);transition:transform .15s,box-shadow .15s;}
 .bg-swatch:hover .sw-prev{transform:translateY(-2px);}
-.bg-swatch.active .sw-prev{border-color:var(--text);box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--text);}
+.bg-swatch.active .sw-prev{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--text);}
 .bg-swatch[data-bg="aurora"] .sw-prev{background:linear-gradient(160deg,#8ec5ff,#2f6ef0 58%,#1e4fd6);}
 .bg-swatch[data-bg="dawn"] .sw-prev{background:linear-gradient(160deg,#ffe3c2,#fda47e 55%,#f78bbf);}
 .bg-swatch[data-bg="sky"] .sw-prev{background:linear-gradient(160deg,#c9ecff,#8fd0f8 55%,#8ee6c5);}
@@ -2708,8 +2719,59 @@ body.bloom-on .toast{opacity:0;transform:translateX(-50%) translateY(80px);point
 /* 循环图标 */
 .loop-icon{display:inline-flex;align-items:center;color:var(--text-tertiary);}
 .loop-icon svg{width:13px;height:13px;}
-/* 日历视图 */
+/* ★R263 日历视图：顶部形态切换（年/月/周/日）+ 年历/周视图/日视图 + 小结卡片预览 + 小结弹窗 */
 .calendar-view{padding:4px 0;}
+.cal-mode-seg{display:flex;align-items:center;gap:2px;width:fit-content;margin:0 auto 10px;padding:3px;
+  background:var(--card-bg);border:1px solid var(--border);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);}
+.cal-mode-btn{border:none;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:600;
+  padding:0 16px;height:30px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
+.cal-mode-btn.active{background:color-mix(in srgb,var(--text) 9%,var(--card-bg));color:var(--text);font-weight:700;}
+.cal-title-text{font-size:15px;font-weight:600;color:var(--text);}
+.cal-year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+@media (min-width:561px){.cal-year-grid{grid-template-columns:repeat(4,1fr);}}
+.cal-mini-month{border:1px solid var(--border);background:var(--card-bg);border-radius:14px;padding:8px 6px;cursor:pointer;text-align:center;color:var(--text);font:inherit;}
+.cal-mini-month.cur{border-color:var(--color-primary,#6366f1);}
+.cmm-title{display:block;font-size:12px;font-weight:600;margin-bottom:4px;}
+.cmm-grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:1px;}
+.cmm-grid i{font-style:normal;font-size:9px;line-height:16px;color:var(--text-secondary);}
+.cmm-grid .cmm-wd{color:var(--text-tertiary);font-size:8px;}
+.cmm-grid .cmm-d.today{color:var(--color-primary,#6366f1);font-weight:700;}
+.cmm-grid .cmm-d.sel{background:var(--color-primary,#6366f1);color:#fff!important;border-radius:50%;font-weight:700;}
+.cmm-grid .cmm-d.has{box-shadow:inset 0 -3px 0 -1px color-mix(in srgb,var(--color-primary,#6366f1) 55%,transparent);}
+.cal-week-list{display:flex;flex-direction:column;gap:6px;}
+.cal-week-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:14px;
+  background:var(--card-bg);cursor:pointer;text-align:left;color:var(--text);width:100%;box-sizing:border-box;font:inherit;}
+.cal-week-row.today{border-color:color-mix(in srgb,var(--color-primary,#6366f1) 55%,var(--border));}
+.cal-week-row.selected{border-color:var(--color-primary,#6366f1);background:color-mix(in srgb,var(--color-primary,#6366f1) 10%,var(--card-bg));}
+.cwr-day{display:flex;flex-direction:column;align-items:center;min-width:44px;flex:none;}
+.cwr-wd{font-size:11px;color:var(--text-tertiary);}
+.cwr-num{font-size:18px;font-weight:700;line-height:1.2;}
+.cwr-lunar{font-size:9px;color:var(--text-secondary);white-space:nowrap;}
+.cwr-items{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-secondary);}
+.cwr-item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cwr-item.done{text-decoration:line-through;opacity:.55;}
+.cwr-empty{font-size:11px;color:var(--text-tertiary);}
+.cal-day-hero{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card-bg);border:1px solid var(--border);border-radius:16px;margin-bottom:10px;}
+.cdh-num{font-size:34px;font-weight:700;line-height:1;}
+.cdh-meta{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-secondary);}
+.cdh-meta b{font-size:14px;color:var(--text);font-weight:600;}
+.cal-day-memos{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+.cal-day-memos .day-detail-item{cursor:default;}
+.summary-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s;}
+.summary-card:hover{border-color:var(--text-tertiary);}
+.summary-card-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;}
+.sc-edit{color:var(--color-primary,#6366f1);font-weight:600;}
+.summary-card-body{font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word;}
+.summary-card-body.empty{color:var(--text-tertiary);}
+/* 小结编辑弹窗：默认预览，点开弹窗编辑（顶部对齐，键盘弹起时输入框不离开视口） */
+.summary-modal-backdrop{position:fixed;inset:0;z-index:10150;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:8vh 16px 16px;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
+.summary-modal-backdrop.open{display:flex;animation:confirmBackdrop .15s ease-out;}
+.summary-modal{width:min(460px,100%);max-height:calc(100% - 16px);display:flex;flex-direction:column;background:var(--card-bg);border:1px solid var(--border);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.28);overflow:hidden;}
+.summary-modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;font-size:15px;font-weight:600;color:var(--text);}
+.summary-modal-close{border:none;background:transparent;color:var(--text-tertiary);font-size:18px;line-height:1;width:28px;height:28px;border-radius:8px;cursor:pointer;}
+.summary-modal textarea{width:calc(100% - 32px);margin:0 16px;min-height:150px;max-height:40vh;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font:inherit;font-size:14px;line-height:1.6;resize:vertical;}
+.summary-modal textarea:focus{outline:none;border-color:var(--color-primary,#6366f1);}
+.summary-modal-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px 16px;}
 .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;position:relative;}
 /* ★R170.5 三页滑动：上/当/下三个月并排放在 inner 里（宽 300%），
    拖动时移动 inner → **两侧邻月跟着渐显**（用户："能不能左右拖动时能渐显其他月份的日历日期"）。
@@ -4106,6 +4168,18 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
     <div class="gm-list" id="gmList"></div>
     <div class="gp-new"><input type="text" id="gmNewName" class="gp-input" placeholder="新建分组名称" /><button class="gp-create-btn" id="gmCreate" type="button">新建</button></div>
     <div class="gp-actions"><div class="popup-cancel" id="gmClose" role="button" tabindex="0">完成</div></div>
+  </div>
+</div>
+
+<!-- ★R263 日历小结弹窗编辑：列表里默认只显示预览卡片，点开后在弹窗里写（手机键盘不会挡住） -->
+<div class="summary-modal-backdrop" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+  <div class="summary-modal">
+    <div class="summary-modal-head"><span id="summaryModalTitle">当日小结</span><button type="button" class="summary-modal-close" id="summaryModalClose" title="关闭" aria-label="关闭">✕</button></div>
+    <textarea id="summaryModalInput" placeholder="写一下这一天的小结…"></textarea>
+    <div class="summary-modal-actions">
+      <button type="button" class="picker-btn secondary" id="summaryModalCancel">取消</button>
+      <button type="button" class="picker-btn primary" id="summaryModalSave">保存</button>
+    </div>
   </div>
 </div>
 
@@ -13161,6 +13235,9 @@ var archived=[];
 var pickerTimeType='allday';
 var currentCalDate=new Date();
 var selectedCalDate=null;
+var calMode='month';            /* ★R263 日历视图形态：year/month/week/day */
+var _dayPanelOpen=false;        /* ★R263 当日明细面板是否开着（重绘后据此恢复） */
+var _summaryEditDate=null;      /* ★R263 小结弹窗正在编辑的日期 */
 var memo_groups=[];
 var collapsedGroups={};
 var GROUP_COLORS=['#6366f1','#ef4444','#f97316','#f59e0b','#22c55e','#14b8a6','#3b82f6','#a855f7','#ec4899'];
@@ -15518,6 +15595,10 @@ function render(){
     document.body.classList.toggle('batch-off',!batchEnabled);document.body.classList.toggle('batch-on',batchEnabled);var _tb=document.getElementById('tool-batch');if(_tb)_tb.classList.toggle('active',batchEnabled);
     document.body.classList.toggle('view-quadrant',currentView==='quadrant'); /* ★R56:四象限页格子撑满视口 */
     document.body.classList.toggle('view-calendar',currentView==='calendar'); /* ★R57:日历页隐藏悬浮+ */
+    /* ★R263 顶栏工具栏只在备忘录类视图显示（列表/今日/本月）；四象限/日历/回收站/统计隐去整条顶栏：
+       ① 这些视图不依赖状态筛选/搜索/省略视图；② 顺带去掉四象限页无意义的「四象限」标题；
+       ③ 把顶部空间让给日历/四象限内容。底栏仍可随时切回备忘录。 */
+    document.body.classList.toggle('top-toolbar-off',!(currentView==='list'||currentView==='today'||currentView==='month'));
   updateTitle();
   updateStatusTabs();
   var filterBar=document.getElementById('filterBar');
@@ -17574,6 +17655,9 @@ document.addEventListener('keydown',function(e){
    顺序 = 从最上层浮层往下，逐层只关最上面那一层（一次返回只做一件事，别一次全关）。 */
 window.__onAndroidBack=function(){
   try{
+    /* 0. 日历小结弹窗：先关弹窗（不保存草稿 → 等同取消） */
+    var sm=document.getElementById('summaryModal');
+    if(sm&&sm.classList.contains('open')){closeSummaryModal();return true;}
     /* 1. 确认框：等同点「取消」（不能替用户点确定） */
     var bd=document.querySelector('.confirm-backdrop');
     if(bd){var c=bd.querySelector('.confirm-btn.cancel');if(c){c.click();return true;}}
@@ -20825,11 +20909,11 @@ function fitCalGrid(){
   var grid=calendarViewEl.querySelector('.cal-month-grid');
   if(!grid||grid.children.length<8)return;
   if(calendarViewEl.style.display==='none')return;
-  var head=calendarViewEl.querySelector('.cal-head');
   var panel=document.getElementById('calDayPanel');
-  var headH=head?head.getBoundingClientRect().height:0;
-  var panelH=(panel&&!panel.hidden)?panel.getBoundingClientRect().height+10:0;  /* +10 = 面板的 margin-top */
   var top=calendarViewEl.getBoundingClientRect().top;
+  /* ★R263 用网格顶到容器顶的实际距离（含形态切换条 + 标题行）——只量 .cal-head 会漏掉新增的切换条 */
+  var headH=Math.max(0,grid.getBoundingClientRect().top-top);
+  var panelH=(panel&&!panel.hidden)?panel.getBoundingClientRect().height+10:0;  /* +10 = 面板的 margin-top */
   var nav=document.getElementById('bottomNav');
   var navH=navRestHeight();   /* ★R172① 常态高度（浮起期底栏会长高 6px，量实时值会把格子算小一档） */
   var GAP=4;
@@ -20901,6 +20985,206 @@ function calGhostHtml(y,m,off,rows){
   h+='</div>';
   return h;
 }
+/* ★R263 日历形态（年/月/周/日）+ 小结卡片预览 / 弹窗编辑 */
+function calModeSegHtml(){
+  var items=[['year','年'],['month','月'],['week','周'],['day','日']],h='<div class="cal-mode-seg" id="calModeSeg" role="tablist">';
+  for(var i=0;i<items.length;i++)h+='<button type="button" class="cal-mode-btn'+(calMode===items[i][0]?' active':'')+'" data-calmode="'+items[i][0]+'">'+items[i][1]+'</button>';
+  return h+'</div>';
+}
+function bindCalModeSeg(){
+  var seg=document.getElementById('calModeSeg');
+  if(!seg)return;
+  seg.onclick=function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-calmode]'):null;
+    if(!b)return;
+    var k=b.getAttribute('data-calmode');
+    if(k===calMode)return;
+    calMode=k;closeDayDetail();_calSig='';renderCalendar();
+  };
+}
+function _summaryCardHtml(date){
+  if(!date)return '';
+  var key=dateKey(date),val=(daySummaries[key]||'').trim();
+  return '<div class="summary-card" data-summary-date="'+key+'" role="button" tabindex="0">'
+    +'<div class="summary-card-head"><span>当日小结</span><span class="sc-edit">'+(val?'编辑':'写小结')+'</span></div>'
+    +'<div class="summary-card-body'+(val?'':' empty')+'">'+(val?escapeHtml(val):'点击记录这一天的小结…')+'</div></div>';
+}
+function _calShiftSelDays(n){
+  var d=selectedCalDate||new Date();
+  selectedCalDate=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+  currentCalDate=new Date(selectedCalDate.getFullYear(),selectedCalDate.getMonth(),1);
+  _calSig='';renderCalendar();
+}
+function _calShiftYear(n){
+  var y=currentCalDate.getFullYear()+n;
+  currentCalDate=new Date(y,currentCalDate.getMonth(),1);
+  var d=selectedCalDate||new Date();
+  var dim=new Date(y,d.getMonth()+1,0).getDate();
+  selectedCalDate=new Date(y,d.getMonth(),Math.min(d.getDate(),dim));
+  _calSig='';renderCalendar();
+}
+function calYearHtml(){
+  var y=currentCalDate.getFullYear(),today=new Date();
+  var wd=weekStart==='mon'?['一','二','三','四','五','六','日']:['日','一','二','三','四','五','六'];
+  var html='<div class="cal-head"><button class="cal-nav-btn" id="cal-prevY" type="button">‹</button><span class="cal-title-text" id="cal-year-title">'+y+'年</span><button class="cal-nav-btn" id="cal-nextY" type="button">›</button></div>';
+  html+='<div class="cal-year-grid">';
+  for(var m=0;m<12;m++){
+    var first=new Date(y,m,1).getDay();
+    var lead=weekStart==='mon'?(first+6)%7:first;
+    var dn=new Date(y,m+1,0).getDate();
+    html+='<button type="button" class="cal-mini-month'+(y===today.getFullYear()&&m===today.getMonth()?' cur':'')+'" data-m="'+m+'"><span class="cmm-title">'+(m+1)+'月</span><span class="cmm-grid">';
+    for(var w=0;w<7;w++)html+='<i class="cmm-wd">'+wd[w]+'</i>';
+    for(var p=0;p<lead;p++)html+='<i></i>';
+    for(var d=1;d<=dn;d++){
+      var dt=new Date(y,m,d),cls='cmm-d';
+      if(y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate())cls+=' today';
+      if(selectedCalDate&&y===selectedCalDate.getFullYear()&&m===selectedCalDate.getMonth()&&d===selectedCalDate.getDate())cls+=' sel';
+      if(memosOnDate(dt).length)cls+=' has';
+      html+='<i class="'+cls+'">'+d+'</i>';
+    }
+    html+='</span></button>';
+  }
+  html+='</div>';
+  return html;
+}
+function calWeekHtml(){
+  var wd=weekStart==='mon'?['一','二','三','四','五','六','日']:['日','一','二','三','四','五','六'];
+  var sel=selectedCalDate||new Date();
+  var start=new Date(sel.getFullYear(),sel.getMonth(),sel.getDate());
+  var dow=start.getDay();
+  var off=weekStart==='mon'?(dow===0?-6:1-dow):-dow;
+  start.setDate(start.getDate()+off);
+  var end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+6);
+  var today=new Date();
+  var title=(start.getFullYear()!==end.getFullYear()?start.getFullYear()+'年':'')+(start.getMonth()+1)+'月'+start.getDate()+'日 – ';
+  title+=(start.getFullYear()!==end.getFullYear()?end.getFullYear()+'年':'')+(end.getMonth()+1)+'月'+end.getDate()+'日';
+  var html='<div class="cal-head"><button class="cal-nav-btn" id="cal-prevW" type="button">‹</button><span class="cal-title-text" id="cal-week-title">'+title+'</span><button class="cal-nav-btn" id="cal-nextW" type="button">›</button></div>';
+  html+='<div class="cal-week-list">';
+  for(var i=0;i<7;i++){
+    var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+    var isToday=d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate();
+    var isSel=sel.getFullYear()===d.getFullYear()&&sel.getMonth()===d.getMonth()&&sel.getDate()===d.getDate();
+    var ms=memosOnDate(d),lunar=getLunarText(d),items='';
+    if(!ms.length)items='<span class="cwr-empty">暂无安排</span>';
+    else{
+      for(var j=0;j<Math.min(ms.length,3);j++)items+='<span class="cwr-item'+(ms[j].done?' done':'')+'">'+escapeHtml((ms[j].text||'').split('\n')[0])+'</span>';
+      if(ms.length>3)items+='<span class="cwr-empty">还有 '+(ms.length-3)+' 条…</span>';
+    }
+    html+='<button type="button" class="cal-week-row'+(isToday?' today':'')+(isSel?' selected':'')+'" data-ts="'+d.getTime()+'"><span class="cwr-day"><span class="cwr-wd">周'+wd[i]+'</span><span class="cwr-num">'+d.getDate()+'</span><span class="cwr-lunar">'+escapeHtml(lunar||'')+'</span></span><span class="cwr-items">'+items+'</span></button>';
+  }
+  html+='</div><div class="cdp-summary" id="calWeekSummary">'+_summaryCardHtml(sel)+'</div>';
+  return html;
+}
+function calDayHtml(){
+  var sel=selectedCalDate||new Date(),today=new Date();
+  var wdLabels=['日','一','二','三','四','五','六'];
+  var lunar=getLunarText(sel),jq=getJieQiText(sel);
+  var meta=jq?(jq+(lunar?' · '+lunar:'')):(lunar||'');
+  var html='<div class="cal-head"><button class="cal-nav-btn" id="cal-prevD" type="button">‹</button><span class="cal-title-text" id="cal-day-title">'+sel.getFullYear()+'年'+(sel.getMonth()+1)+'月'+sel.getDate()+'日</span><button class="cal-nav-btn" id="cal-nextD" type="button">›</button></div>';
+  html+='<div class="cal-day-hero"><span class="cdh-num">'+sel.getDate()+'</span><span class="cdh-meta"><b>'+sel.getFullYear()+'年'+(sel.getMonth()+1)+'月 · 周'+wdLabels[sel.getDay()]+(sel.toDateString()===today.toDateString()?' · 今天':'')+'</b><span>'+escapeHtml(meta)+'</span></span></div>';
+  var ms=memosOnDate(sel);
+  html+='<div class="cal-day-memos">';
+  if(!ms.length)html+='<div class="day-detail-empty">这一天没有备忘录</div>';
+  else{
+    for(var i=0;i<ms.length;i++){
+      var m=ms[i],cat=categories[m.category]||categories.other||{label:'其他',color:'#6b7280'};
+      html+='<div class="day-detail-item"><span>'+(m.done?'✓ ':'• ')+'</span><span class="di-cat" style="background:'+cat.color+'22;color:'+cat.color+'">'+cat.label+'</span><span class="'+(m.done?'di-text di-done':'di-text')+'">'+escapeHtml(m.text||'(空)')+'</span></div>';
+    }
+  }
+  html+='</div>';
+  html+='<div class="cdp-summary" id="calDaySummary">'+_summaryCardHtml(sel)+'</div>';
+  html+='<div class="cdp-actions"><button class="picker-btn secondary" id="calDayCopy" type="button">'+ICON_COPY+'复制当天</button></div>';
+  return html;
+}
+function renderCalModeView(){
+  var html=calModeSegHtml();
+  if(calMode==='year')html+=calYearHtml();
+  else if(calMode==='week')html+=calWeekHtml();
+  else html+=calDayHtml();
+  calendarViewEl.innerHTML=html;
+  _calSig='';
+  bindCalModeSeg();
+  if(calMode==='year'){
+    var py=document.getElementById('cal-prevY'),ny=document.getElementById('cal-nextY');
+    if(py)py.onclick=function(){_calShiftYear(-1);};
+    if(ny)ny.onclick=function(){_calShiftYear(1);};
+    var mini=calendarViewEl.querySelectorAll('.cal-mini-month');
+    for(var i=0;i<mini.length;i++)(function(b){b.onclick=function(){
+      var m=parseInt(b.getAttribute('data-m'));
+      currentCalDate=new Date(currentCalDate.getFullYear(),m,1);
+      var d=selectedCalDate||new Date();
+      var dim=new Date(currentCalDate.getFullYear(),m+1,0).getDate();
+      selectedCalDate=new Date(currentCalDate.getFullYear(),m,Math.min(d.getDate(),dim));
+      calMode='month';_calSig='';renderCalendar();
+    };})(mini[i]);
+  }else if(calMode==='week'){
+    var pw=document.getElementById('cal-prevW'),nw=document.getElementById('cal-nextW');
+    if(pw)pw.onclick=function(){_calShiftSelDays(-7);};
+    if(nw)nw.onclick=function(){_calShiftSelDays(7);};
+    var rows=calendarViewEl.querySelectorAll('.cal-week-row');
+    for(var r=0;r<rows.length;r++)(function(row){row.onclick=function(){
+      var ts=parseInt(row.getAttribute('data-ts'));
+      selectedCalDate=new Date(ts);
+      currentCalDate=new Date(selectedCalDate.getFullYear(),selectedCalDate.getMonth(),1);
+      _calSig='';renderCalendar();
+    };})(rows[r]);
+    var scw=calendarViewEl.querySelector('#calWeekSummary .summary-card');
+    if(scw)scw.onclick=function(){openSummaryModal(selectedCalDate);};
+  }else{
+    var pd=document.getElementById('cal-prevD'),nd=document.getElementById('cal-nextD');
+    if(pd)pd.onclick=function(){_calShiftSelDays(-1);};
+    if(nd)nd.onclick=function(){_calShiftSelDays(1);};
+    var scd=calendarViewEl.querySelector('#calDaySummary .summary-card');
+    if(scd)scd.onclick=function(){openSummaryModal(selectedCalDate);};
+    var cpd=document.getElementById('calDayCopy');
+    if(cpd)cpd.onclick=copyDaySummary;
+  }
+  syncCalTodayBtn();
+  fitCalGrid();
+}
+/* 小结弹窗：默认预览，点开编辑（弹窗顶部对齐，输入法弹起时不挡输入区） */
+function openSummaryModal(date){
+  if(!date)return;
+  _summaryEditDate=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  var bd=document.getElementById('summaryModal'),inp=document.getElementById('summaryModalInput'),tt=document.getElementById('summaryModalTitle');
+  if(!bd||!inp)return;
+  tt.textContent=(date.getMonth()+1)+'月'+date.getDate()+'日 小结';
+  inp.value=daySummaries[dateKey(date)]||'';
+  bd.classList.add('open');
+  document.body.classList.add('summary-modal-on');
+  setTimeout(function(){try{inp.focus();}catch(_){}},80);
+}
+function closeSummaryModal(){
+  var bd=document.getElementById('summaryModal');
+  if(bd)bd.classList.remove('open');
+  document.body.classList.remove('summary-modal-on');
+  var inp=document.getElementById('summaryModalInput');
+  if(inp&&document.activeElement===inp){try{inp.blur();}catch(_){}}
+  _summaryEditDate=null;
+}
+function commitSummaryModal(){
+  if(!_summaryEditDate)return;
+  var d=_summaryEditDate,key=dateKey(d),inp=document.getElementById('summaryModalInput');
+  var val=inp?inp.value:'';
+  if(val&&val.trim())daySummaries[key]=val.trim();else delete daySummaries[key];
+  saveData();
+  closeSummaryModal();
+  _calSig='';
+  renderCalendar();
+  if(calMode==='month'&&_dayPanelOpen&&selectedCalDate){openDayDetail(selectedCalDate);fitCalGrid();}
+  showToast('小结已保存');
+}
+(function bindSummaryModal(){
+  var bd=document.getElementById('summaryModal');
+  if(!bd)return;
+  bd.addEventListener('mousedown',function(e){if(e.target===bd)closeSummaryModal();});
+  var cl=document.getElementById('summaryModalClose'),ca=document.getElementById('summaryModalCancel'),sv=document.getElementById('summaryModalSave');
+  if(cl)cl.onclick=closeSummaryModal;
+  if(ca)ca.onclick=closeSummaryModal;
+  if(sv)sv.onclick=commitSummaryModal;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&bd.classList.contains('open')){e.stopPropagation();closeSummaryModal();}},true);
+})();
+
 /* ★R247 日历 DOM 复用：_calSig = 上次构建时的签名；_calRev = 数据版本（saveData 每次自增） */
 var _calSig='',_calRev=0;
 function renderCalendar(dir){
@@ -20913,14 +21197,27 @@ function renderCalendar(dir){
      ⚠️数据版本 `_calRev` 在 saveData() 里自增（所有写库路径都经过它）；memos.length 一并入签名做兜底。
      ⚠️带 dir（左右切月/上滑）时一律重建，避免"切月没动画"或跨月复用错月份的 DOM。 */
   calendarViewEl.style.display='block';
+  /* ★R263 日历默认就有选中日（今天）；且任何形态下都有选中日 */
+  if(!selectedCalDate)selectedCalDate=new Date();
   var year=currentCalDate.getFullYear(), month=currentCalDate.getMonth();
-  var _sig=year+'|'+month+'|'+weekStart+'|'+(typeof _calRev==='number'?_calRev:0)+'|'+memos.length+'|'+new Date().toDateString()+'|'+(selectedCalDate?selectedCalDate.getTime():'');
+  if(calMode!=='month'){
+    closeYmPicker();
+    syncCalTodayBtn();
+    renderCalModeView();
+    return;
+  }
+  /* 月份模式：选中日始终留在当月（切月后无选中格会像"没选中任何日期"） */
+  if(selectedCalDate.getFullYear()!==year||selectedCalDate.getMonth()!==month){
+    var _dim=new Date(year,month+1,0).getDate();
+    selectedCalDate=new Date(year,month,Math.min(selectedCalDate.getDate(),_dim));
+  }
+  var _sig=calMode+'|'+year+'|'+month+'|'+weekStart+'|'+(typeof _calRev==='number'?_calRev:0)+'|'+memos.length+'|'+new Date().toDateString()+'|'+(selectedCalDate?selectedCalDate.getTime():'');
   if(!dir&&_sig===_calSig&&calendarViewEl.querySelector('.cal-month-grid')){
     syncCalTodayBtn();fitCalGrid();return;
   }
   closeYmPicker(); /* ★R138: 重画会重建浮层 DOM，先把 document 上的关闭监听摘掉，避免残留 */
   syncCalTodayBtn(); /* ★R55:已在今天则不显示「今」按钮 */
-  var html='';
+  var html=calModeSegHtml();
   /* ★R138 浮层的包含块必须是 .cal-head(标题所在行)：浮层是绝对定位元素，
      而绝对定位元素在 flex 容器里不参与 flex 布局，放进去零副作用。
      若仍留在 .cal-month-grid 之后（= .cal-head 的兄弟），就会去找更外层祖先当包含块
@@ -20969,11 +21266,13 @@ function renderCalendar(dir){
   html+='<div class="cal-day-panel" id="calDayPanel" hidden>'
     +'<div class="cdp-head"><span class="cdp-title" id="cdpTitle"></span><button class="cdp-close" id="cdpClose" type="button">✕</button></div>'
     +'<div class="cdp-list" id="cdpList"></div>'
-    +'<div class="cdp-summary"><textarea id="cdpSummary" class="day-summary-input" placeholder="写一下今天的小结..."></textarea></div>'
-    +'<div class="cdp-actions"><button class="picker-btn primary" id="cdpSummarySave" type="button">'+ICON_SAVE+'保存小结</button><button class="picker-btn secondary" id="cdpCopy" type="button">'+ICON_COPY+'复制小结</button></div>' /* ★R252 emoji→inline SVG（💾/📋 违反全站纯 SVG 规则） */
+    +'<div class="cdp-summary"><div id="cdpSummaryPreview"></div>'
+    +'<div class="cdp-actions"><button class="picker-btn primary" id="cdpSummarySave" type="button">'+ICON_SAVE+'编辑小结</button><button class="picker-btn secondary" id="cdpCopy" type="button">'+ICON_COPY+'复制小结</button></div></div>' /* ★R252 emoji→inline SVG；★R263 默认预览、点按钮/卡片开弹窗编辑 */
     +'</div>';
   calendarViewEl.innerHTML=html;
   _calSig=_sig;   /* ★R247 记下签名：下一次切回日历只要数据/月份没变就直接复用这份 DOM */
+  bindCalModeSeg();
+  if(_dayPanelOpen&&selectedCalDate)openDayDetail(selectedCalDate);
   /* ★R54: 上下滑/滚轮切月的滑动方向动画 */
   if(dir){var _g=calendarViewEl.querySelector('.cal-month-grid');if(_g)_g.classList.add(dir==='up'?'cal-anim-next':'cal-anim-prev');}
   /* ★R54: 「今」按钮——回到今天所在月份并选中今天 */
@@ -20981,8 +21280,8 @@ function renderCalendar(dir){
   if(_ctb)_ctb.onclick=function(){var _now=new Date();currentCalDate=new Date(_now.getFullYear(),_now.getMonth(),1);selectedCalDate=new Date();renderCalendar();};
   bindCalGestures();
   /* ★R170.4 补上 dir：原来按钮切换调 renderCalendar() 无参 → 没有滑入动画（用户感觉"生硬"就是这里） */
-  document.getElementById('cal-prev2').addEventListener('click',function(){currentCalDate=new Date(year,month-1,1);renderCalendar('down');});
-  document.getElementById('cal-next2').addEventListener('click',function(){currentCalDate=new Date(year,month+1,1);renderCalendar('up');});
+  document.getElementById('cal-prev2').addEventListener('click',function(){currentCalDate=new Date(year,month-1,1);closeDayDetail();renderCalendar('down');});
+  document.getElementById('cal-next2').addEventListener('click',function(){currentCalDate=new Date(year,month+1,1);closeDayDetail();renderCalendar('up');});
   document.getElementById('cal-title-btn').addEventListener('click',function(){var p=document.getElementById('calYmPicker');if(p&&p.classList.contains('show')){closeYmPicker();}else{openYmPicker(year,month);}});
   var cells=calendarViewEl.querySelectorAll('.cal-cell');
   for(var ci=0;ci<cells.length;ci++){
@@ -20998,20 +21297,8 @@ function renderCalendar(dir){
         }
         var d=parseInt(cell.getAttribute('data-day'));
         var date=new Date(year,month,d);
-        var panel=document.getElementById('calDayPanel');
-        var same=!!(selectedCalDate&&selectedCalDate.getFullYear()===year&&selectedCalDate.getMonth()===month&&selectedCalDate.getDate()===d);
-        var open=!!(panel&&!panel.hidden);
-        /* ★R170.4 点已选中的日期 = 关闭小结（toggle，用户："再点一次就是关闭"）。
-           这里**不重渲染整月** —— 只切 selected 类与面板显隐：原来每次点击都 renderCalendar() 重建整月，
-           等于点一下闪一下，而且会连带把拖动动画/滚动位置打断。 */
-        if(same&&open){
-          selectedCalDate=null;
-          closeDayDetail();
-          var sel=calendarViewEl.querySelectorAll('.cal-cell.selected');
-          for(var si=0;si<sel.length;si++)sel[si].classList.remove('selected');
-          syncCalTodayBtn();fitCalGrid();
-          return;
-        }
+        /* ★R263 日期只有「选中」没有「取消选择」：再点同一天保持选中并保持明细开着。
+           不重渲染整月 —— 只切 selected 类与面板，避免闪一下/打断动画。 */
         selectedCalDate=date;
         var all=calendarViewEl.querySelectorAll('.cal-cell.selected');
         for(var ai=0;ai<all.length;ai++)all[ai].classList.remove('selected');
@@ -21029,7 +21316,8 @@ function syncCalTodayBtn(){
   var _now=new Date();
   var sameMonth=currentCalDate.getFullYear()===_now.getFullYear()&&currentCalDate.getMonth()===_now.getMonth();
   var selToday=!!selectedCalDate&&selectedCalDate.getFullYear()===_now.getFullYear()&&selectedCalDate.getMonth()===_now.getMonth()&&selectedCalDate.getDate()===_now.getDate();
-  _tb.style.display=(sameMonth&&(selToday||!selectedCalDate))?'none':'flex';
+  var onToday=(calMode==='month')?(sameMonth&&selToday):selToday;
+  _tb.style.display=onToday?'none':'flex';
 }
 /* ★R170.4 日历手势：**左右拖动切上下月**（跟手位移 → 松手判定 → 新月份滑入）。
    · 从 touch 事件改成 pointer 事件：桌面端鼠标也能拖（原来桌面上完全没有手势，只能点 ‹ › 按钮）。
@@ -21077,6 +21365,7 @@ function bindCalGestures(){
         _calDragMoved=true;
         var up=dy<0;st=null;
         currentCalDate=new Date(currentCalDate.getFullYear(),currentCalDate.getMonth()+(up?1:-1),1);
+        closeDayDetail();
         renderCalendar(up?'up':'down');
       }
     }
@@ -21097,6 +21386,7 @@ function bindCalGestures(){
       setTimeout(function(){
         if(!it.isConnected)return;
         currentCalDate=new Date(currentCalDate.getFullYear(),currentCalDate.getMonth()+(next?1:-1),1);
+        closeDayDetail();
         renderCalendar();          /* 重建 → inner 回到 -33.3333%，而内容已是新月份 → 无跳变 */
       },310);
     }else{
@@ -21112,6 +21402,7 @@ function bindCalGestures(){
     var now=Date.now();if(now-(calendarViewEl._wl||0)<350||Math.abs(e.deltaY)<8)return; /* 节流防惯性连翻 */
     calendarViewEl._wl=now;
     currentCalDate=new Date(currentCalDate.getFullYear(),currentCalDate.getMonth()+(e.deltaY>0?1:-1),1);
+    closeDayDetail();
     renderCalendar(e.deltaY>0?'up':'down');
   },{passive:true});
 }
@@ -21150,6 +21441,7 @@ function openYmPicker(y,m){
         b.addEventListener('click',function(){
           currentCalDate=new Date(ymYear,mi-1,1);
           closeYmPicker();
+          closeDayDetail();
           renderCalendar();
         });
         mbox.appendChild(b);
@@ -21173,8 +21465,14 @@ function openYmPicker(y,m){
 function openDayDetail(date){
   var panel=document.getElementById('calDayPanel');
   if(!panel)return;
+  _dayPanelOpen=true;
   document.getElementById('cdpTitle').textContent=(date.getMonth()+1)+'月'+date.getDate()+'日';
-  var sumEl=document.getElementById('cdpSummary');if(sumEl)sumEl.value=daySummaries[dateKey(date)]||'';
+  var prev=document.getElementById('cdpSummaryPreview');
+  if(prev){
+    prev.innerHTML=_summaryCardHtml(date);
+    var card=prev.querySelector('.summary-card');
+    if(card)card.onclick=function(){openSummaryModal(date);};
+  }
   var list=memosOnDate(date);
   var listEl=document.getElementById('cdpList');
   if(list.length===0){listEl.innerHTML='<div class="day-detail-empty">这一天没有备忘录</div>';}
@@ -21190,18 +21488,11 @@ function openDayDetail(date){
   }
   panel.hidden=false;
   var closeEl=document.getElementById('cdpClose');if(closeEl)closeEl.onclick=closeDayDetail;
-  var saveEl=document.getElementById('cdpSummarySave');if(saveEl)saveEl.onclick=saveDaySummary;
+  var saveEl=document.getElementById('cdpSummarySave');if(saveEl)saveEl.onclick=function(){openSummaryModal(date);};
   var copyEl=document.getElementById('cdpCopy');if(copyEl)copyEl.onclick=copyDaySummary;
 }
-function closeDayDetail(){var p=document.getElementById('calDayPanel');if(p)p.hidden=true;}
-function saveDaySummary(){
-  if(!selectedCalDate)return;
-  var key=dateKey(selectedCalDate);
-  var val=document.getElementById('cdpSummary').value;
-  if(val&&val.trim())daySummaries[key]=val.trim();else delete daySummaries[key];
-  saveData();
-  showToast('小结已保存');
-}
+function closeDayDetail(){_dayPanelOpen=false;var p=document.getElementById('calDayPanel');if(p)p.hidden=true;}
+function saveDaySummary(){ openSummaryModal(selectedCalDate); }
 function copyDaySummary(){
   if(!selectedCalDate)return;
   var key=dateKey(selectedCalDate);
@@ -21695,13 +21986,18 @@ var GLASS_BG_PRESETS=[{key:'aurora',name:'极光'},{key:'dawn',name:'晨曦'},{k
    夜间与绿色主题保持自身配色（夜间需保对比度，绿色为护眼固定色），故不应用。 */
 var ACCENT_ENABLED_THEMES={light:1,glass:1};
 var THEME_NATIVE_ACCENT={light:'#667eea',glass:'#3b82f6',dark:'#667eea',green:'#2e9e5b'};
-var ACCENT_PRESETS=[{c:null,name:'跟随主题'},{c:'#667eea',name:'靛蓝'},{c:'#3b82f6',name:'晴蓝'},{c:'#0ea5e9',name:'天青'},{c:'#14b8a6',name:'青绿'},{c:'#22c55e',name:'草绿'},{c:'#f59e0b',name:'琥珀'},{c:'#ef4444',name:'朱红'},{c:'#ec4899',name:'品红'},{c:'#8b5cf6',name:'紫罗兰'},{c:'#64748b',name:'石墨'}];
+var ACCENT_PRESETS=[{c:null,name:'跟随主题'},{c:'#111827',name:'极简黑'},{c:'#667eea',name:'靛蓝'},{c:'#3b82f6',name:'晴蓝'},{c:'#0ea5e9',name:'天青'},{c:'#14b8a6',name:'青绿'},{c:'#22c55e',name:'草绿'},{c:'#f59e0b',name:'琥珀'},{c:'#ef4444',name:'朱红'},{c:'#ec4899',name:'品红'},{c:'#8b5cf6',name:'紫罗兰'},{c:'#64748b',name:'石墨'}];
+var MONO_ACCENT='#111827';
 var ACCENT_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 function getAccent(){try{return localStorage.getItem('memo_accent')||'';}catch(e){return '';}}
 function applyAccent(c){
   var t=document.documentElement.getAttribute('data-theme')||'light';
   if(!ACCENT_ENABLED_THEMES[t]||!c){document.documentElement.style.removeProperty('--color-primary');}
   else{document.documentElement.style.setProperty('--color-primary',c);}
+  try{
+    if(c===MONO_ACCENT)document.documentElement.setAttribute('data-accent','mono');
+    else document.documentElement.removeAttribute('data-accent');
+  }catch(_){}
   try{if(c)localStorage.setItem('memo_accent',c);else localStorage.removeItem('memo_accent');}catch(e){}
 }
 function renderAccentSwatches(){
@@ -21715,7 +22011,8 @@ function renderAccentSwatches(){
     var val=p.c||'';
     var nat=(p.c===null)?(THEME_NATIVE_ACCENT[t]||'#667eea'):p.c;
     var on=(val===cur)||(!cur&&p.c===null);
-    html+='<div class="ac-swatch'+(p.c===null?' default':'')+(on?' active':'')+'" data-ac="'+val+'" title="'+p.name+'" style="background:'+nat+'">'+ACCENT_CHECK+'</div>';
+    var monoCls=(p.c===MONO_ACCENT)?' mono':'';
+    html+='<div class="ac-swatch'+(p.c===null?' default':'')+monoCls+(on?' active':'')+'" data-ac="'+val+'" title="'+p.name+'"'+(monoCls?'':' style="background:'+nat+'"')+'>'+ACCENT_CHECK+'</div>';
   }
   box.innerHTML=html;
   var row=document.getElementById('ac-row');
