@@ -236,6 +236,19 @@ html.apk .nav-tab{font-weight:500;}
 html.apk .nav-tab.active .nav-label{font-weight:600;}
 html.apk .app-sub{font-weight:500;}
 html.apk .filter-chip .count{font-weight:500;}
+/* ★★R261 顶栏重构（去掉固定品牌块 → 状态分段进顶栏 → 第二行筛选去白卡底）。
+   用新选择器叠加覆盖，保留原 .filter-chip/.filter-bar 规则字面量（烟测多处源码正则依赖它们存在）。 */
+.container .header{gap:8px;margin-bottom:8px;height:32px;} /* ★固定 32px 高：列表（chips 30px）与非列表（按钮 28px）切视图时顶栏高度不跳，避免下方整页内容上移 */
+.status-seg{display:flex;align-items:center;gap:4px;min-width:0;flex:0 0 auto;margin-right:auto;}
+.status-seg .filter-chip{flex:0 0 auto;height:30px;padding:2px 9px;font-size:12px;border-radius:15px;line-height:1.2;}
+.top-view-title{display:none;font-size:17px;font-weight:700;color:var(--text);letter-spacing:.5px;flex-shrink:0;user-select:none;white-space:nowrap;margin-right:auto;}
+#app-sub{display:none;}
+body.batch-on #app-sub{display:inline;margin-left:6px;margin-right:auto;font-size:12px;font-weight:600;color:var(--color-primary,#6366f1);white-space:nowrap;}
+body.batch-on .status-seg{margin-right:0;gap:3px;}
+body.batch-on .status-seg .filter-chip{padding:2px 6px;}
+#filterBar{background:transparent;border-color:transparent;box-shadow:none;padding-top:0;padding-bottom:0;padding-left:0;padding-right:0;margin-bottom:8px;}
+#filterBar .filter-divider{display:none;}
+#filterBar .select-trigger{background:var(--card-bg);height:30px;}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:nowrap;}
 .header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--text);flex-shrink:0;cursor:pointer;}
 .header h1:hover{opacity:.85;}
@@ -3776,10 +3789,15 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
 <body data-page-node-id="8kpHkX0o6RdZTLWTWFa8G2">
 <div class="container" data-page-node-id="o5K1ZEJ9MO827pkKHqNKJF">
 <div class="header" data-page-node-id="4gw1JwHktBDGQokYUxDrni">
-  <h1 id="home-btn" class="app-brand" title="备忘录" data-page-node-id="c9HlMRFq30cUYshnsM6eVK">
-    <span class="app-logo" data-page-node-id="TXQrTa8AjL5Gu1Hh2wf01y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="jvxsb03tTRlSX52vhu4h1X"><path d="M6 3h9l4 4v14H6z" data-page-node-id="8968XZAwmI9RaMeVjQz3pD"/><path d="M9 12l2 2 4-4" data-page-node-id="HnyLy48QzQBuI5M4aBc9nM"/></svg></span>
-    <span class="app-brand-text" data-page-node-id="lBd7bFYJ2VxlOjieryEnmK"><span class="app-title" data-page-node-id="YYjALVaymCTKhGymONkK9Y">备忘录</span><span class="app-sub" id="app-sub" data-page-node-id="fk3xHyVpH7YZYOu69HSR2R"></span></span>
-  </h1>
+  <!-- ★R261 去掉固定「logo + 备忘录」品牌块：底栏已有「备忘录」入口、点 logo 回列表与底栏重复，
+       且日历/四象限等视图下固定写「备忘录」本身是误导。左槽改为「状态分段（列表视图）/ 当前视图名（其他视图）」 -->
+  <div class="status-seg" id="statusSeg">
+    <div class="filter-chip active" data-filter="all" data-page-node-id="vkTIDyhz6jdQneSJTODVOt">全部<span class="count" id="count-all" data-page-node-id="HqgaVkACkAlq0KS8kSfOXE"></span></div>
+    <div class="filter-chip" data-filter="todo" data-page-node-id="dXvk3FWswrGsHl3bXd5FYG">待办<span class="count" id="count-todo" data-page-node-id="ARxXaOXCo4OnRTvrCCEivI"></span></div>
+    <div class="filter-chip" data-filter="done" data-page-node-id="VbPJn5XWelPd1ARYscXBgQ">已完成<span class="count" id="count-done" data-page-node-id="pkmn6tczbXPp0q41PbYVna"></span></div>
+  </div>
+  <div class="top-view-title" id="viewTitle"></div>
+  <span class="app-sub" id="app-sub" data-page-node-id="fk3xHyVpH7YZYOu69HSR2R"></span>
   <div class="header-actions" data-page-node-id="EVMc5bRSh0kFNpAY7si6lF">
     <button class="btn-icon search-toggle" id="search-toggle" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
     <button class="btn-icon compact-toggle" id="compact-toggle" title="省略视图（一行两个）" aria-label="省略视图"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><g class="ci-loose"><rect x="4" y="4" width="6.5" height="6.5" rx="1.3"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.3"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.3"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.3"/></g><g class="ci-tight"><rect x="4" y="4" width="7.4" height="7.4" rx="1.3"/><rect x="12.6" y="4" width="7.4" height="7.4" rx="1.3"/><rect x="4" y="12.6" width="7.4" height="7.4" rx="1.3"/><rect x="12.6" y="12.6" width="7.4" height="7.4" rx="1.3"/></g></svg></button>
@@ -3917,9 +3935,7 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
     </div>
   </div>
 <div class="filter-bar" id="filterBar" data-page-node-id="BamQeRHT74XgFE27BIe6Zb">
-  <div class="filter-chip active" data-filter="all" data-page-node-id="vkTIDyhz6jdQneSJTODVOt">全部<span class="count" id="count-all" data-page-node-id="HqgaVkACkAlq0KS8kSfOXE"></span></div>
-  <div class="filter-chip" data-filter="todo" data-page-node-id="dXvk3FWswrGsHl3bXd5FYG">待办<span class="count" id="count-todo" data-page-node-id="ARxXaOXCo4OnRTvrCCEivI"></span></div>
-  <div class="filter-chip" data-filter="done" data-page-node-id="VbPJn5XWelPd1ARYscXBgQ">已完成<span class="count" id="count-done" data-page-node-id="pkmn6tczbXPp0q41PbYVna"></span></div>
+  <!-- ★R261 状态页签已上移进顶栏 #statusSeg（此处只留分类与排序下拉） -->
   <div class="filter-divider" data-page-node-id="yUAIB9C21auqhWrXHJPTgN"></div>
   <div class="custom-select" id="cat-filter-select" data-page-node-id="YbNWpO0YKxS58oZc074dPt">
     <div class="select-trigger" data-value="all" tabindex="0" data-page-node-id="HbdYd9NNYw3TZ6DA5zgH76"><svg class="trigger-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="H8hKFS2CWCRebB7c7wdvuB"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" data-page-node-id="vwBP39kQwc6AcQJukJc3oN"/></svg><span id="cat-filter-label" data-page-node-id="uiBYaLuGoWU0t0xQcplaw3">全部</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="FyvSEDDSrHpGrQNFw1yFTD"><path d="M6 9l6 6 6-6" data-page-node-id="ObbLbjKMR2VcDEl2l1ulZN"/></svg></div>
@@ -13583,6 +13599,12 @@ function updateTitle(){
       else s='全部备忘录';
       sub.textContent=s;
     }
+    /* ★R261 非列表视图顶栏左侧显示当前视图名（与底栏 tab 标签同源 VIEW_META；回收站等不在 VIEW_META 里的走兜底） */
+    var vt=document.getElementById('viewTitle');
+    if(vt){
+      var vl=(typeof VIEW_META!=='undefined'&&VIEW_META[currentView])?VIEW_META[currentView].label:null;
+      vt.textContent=vl||(currentView==='trash'?'回收站':'备忘录');
+    }
     syncBottomNav();
 }
 var _navPillEl=null; // 底部导航「液态玻璃」选中胶囊（常驻单例，跨 render 复用以保持滑动过渡）
@@ -15420,6 +15442,8 @@ function render(){
   var listViews=(currentView==='list'||currentView==='today'||currentView==='month');
   var list=listViews?(currentView==='today'?getDateMemos(new Date(),'day'):currentView==='month'?getDateMemos(new Date(),'month'):getFilteredMemos()):[];
   filterBar.style.display=listViews?'':'none';
+  var _statusSeg=document.getElementById('statusSeg');if(_statusSeg)_statusSeg.style.display=listViews?'flex':'none';
+  var _viewTitleEl=document.getElementById('viewTitle');if(_viewTitleEl)_viewTitleEl.style.display=listViews?'none':'block';
   /* ★R134 空状态文案跟当前 tab 走：放在"是否显示"之外 —— 列表非空时框虽隐藏，文案也要先归位，
      否则从「本月」切回「备忘录」会留着"本月还没有备忘"（下次列表空了才被改回来）。 */
   if(listViews)syncEmptyStateText();
@@ -22719,7 +22743,9 @@ function bindEvents(){
 
   // 视图下拉（旧 #view-select 已移除，改由底部导航栏切换）
   // 首页 logo 返回默认视图
-  document.getElementById('home-btn').addEventListener('click',function(){
+  /* ★R261 品牌 logo（#home-btn）已移除；判空保留原「点品牌回列表」绑定供旧结构兼容 */
+  var _homeBtn=document.getElementById('home-btn');
+  if(_homeBtn)_homeBtn.addEventListener('click',function(){
     setView('list');
   });
   // 统计面板事件委托（动态内容）
