@@ -249,6 +249,80 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
 #filterBar{background:transparent;border-color:transparent;box-shadow:none;padding-top:0;padding-bottom:0;padding-left:0;padding-right:0;margin-bottom:8px;}
 #filterBar .filter-divider{display:none;}
 #filterBar .select-trigger{background:var(--card-bg);height:30px;}
+/* ★★R262 手机端顶部改「悬浮胶囊 + 两侧圆形按钮」（参考图：白圆按钮 + 中间白胶囊分段 + 选中灰内胶囊）。
+   只作用于 ≤560px；桌面沿用 R261 平铺口径。DOM 归属与 R112③ 的 4 个 .header-actions 图标均不变，
+   靠 display:contents + order 让按钮参与顶栏 flex 排序。 */
+:root{--nav-btm-gap:22px;}
+@media (max-width:560px){
+  :root{--nav-btm-gap:36px;} /* ★R262① 手机端底栏距屏底 22→36（上抬 14px），syncFloatingBars 读同一变量 */
+  #fabAdd{bottom:calc(var(--nab,0px) + 110px + env(safe-area-inset-bottom));}
+  #bloomAnchor{bottom:calc(var(--nab,0px) + 158px + env(safe-area-inset-bottom));}
+  #calTodayBtn{bottom:calc(158px + env(safe-area-inset-bottom));}
+  #toast{bottom:calc(174px + env(safe-area-inset-bottom));}
+  #undo-toast,#drag-ungroup{bottom:calc(138px + env(safe-area-inset-bottom));}
+
+  .container .header{position:relative;height:62px;margin-bottom:10px;gap:6px;padding:0 2px;}
+  .container .header .header-actions{display:contents;}
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{
+    width:38px;height:38px;flex:0 0 38px;border-radius:50%;border:none;
+    background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);
+    color:var(--text);display:flex;align-items:center;justify-content:center;}
+  .container .header .header-actions .btn-icon svg{width:18px;height:18px;}
+  .container .header #search-toggle,.container .header #compact-toggle{order:1;}
+  .container .header .status-seg{
+    order:2;flex:0 0 auto;margin:0 auto;min-width:0;justify-content:center;
+    background:var(--card-bg);border:1px solid var(--border);border-radius:999px;
+    padding:4px;gap:2px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
+  .container .header .status-seg .filter-chip{
+    flex:0 0 auto;height:32px;padding:0 10px;font-size:13px;font-weight:600;
+    color:var(--text-secondary);background:transparent;border:none;box-shadow:none;
+    border-radius:999px;justify-content:center;}
+  .container .header .status-seg .filter-chip.active{
+    background:color-mix(in srgb,var(--text) 9%,var(--card-bg));color:var(--text);font-weight:700;}
+  .container .header .status-seg .filter-chip .count{font-size:11px;margin-left:0;opacity:.65;}
+  .container .header .top-view-title{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    min-width:120px;padding:0 24px;height:42px;line-height:42px;text-align:center;
+    font-size:16px;background:var(--card-bg);border:1px solid var(--border);
+    border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
+  .container .header .header-actions .more-wrap-h,
+  .container .header #settings-btn{order:4;}
+  body.batch-on .container .header .status-seg{display:none;}
+  body.batch-on .container .header #app-sub{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    min-width:140px;padding:0 24px;height:42px;line-height:42px;text-align:center;
+    font-size:15px;font-weight:700;border-radius:999px;
+    background:color-mix(in srgb,var(--color-primary,#6366f1) 12%,var(--card-bg));
+    border:1px solid color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparent);
+    box-shadow:0 6px 20px rgba(0,0,0,.07);}
+}
+@media (min-width:400px) and (max-width:560px){
+  .container .header{height:64px;gap:6px;}
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{width:40px;height:40px;flex-basis:40px;}
+  .container .header .header-actions .btn-icon svg{width:19px;height:19px;}
+  .container .header .status-seg{padding:4px;gap:2px;}
+  .container .header .status-seg .filter-chip{height:34px;padding:0 8px;font-size:13px;}
+  .container .header .status-seg .filter-chip .count{font-size:11px;}
+  .container .header .top-view-title,
+  body.batch-on .container .header #app-sub{height:44px;line-height:44px;}
+}
+@media (max-width:400px){
+  .container .header{gap:4px;padding:0;}
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{width:34px;height:34px;flex-basis:34px;}
+  .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
+  .container .header .status-seg .filter-chip{height:30px;padding:0 8px;font-size:12px;font-weight:600;}
+  .container .header .status-seg .filter-chip .count{font-size:10px;}
+}
+@media (max-width:380px){
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{width:32px;height:32px;flex-basis:32px;}
+  .container .header .header-actions .btn-icon svg{width:16px;height:16px;}
+  .container .header .status-seg .filter-chip{height:30px;padding:0 6px;font-size:11px;font-weight:600;}
+  .container .header .status-seg .filter-chip .count{font-size:9px;}
+}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:nowrap;}
 .header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--text);flex-shrink:0;cursor:pointer;}
 .header h1:hover{opacity:.85;}
@@ -2865,7 +2939,7 @@ html.glass-text-dark [data-theme="glass"] .cal-cell.selected .d-more{color:rgba(
    原来只有 padding 竖直 +2px（栏高 +4px），水平 +5px 只是让**内容内缩**、栏外框宽度写死不变 → 看着「单纯变高」。
    加一个外扩量 `--nav-grow`：常态 0、浮起 8px（左右各 4px），所有 width/max-width 都 `+ var(--nav-grow)`。
    ★关键配平：水平内距增量同时 5px→**4px** → 内容盒净变化（−8px padding ＋ 8px 宽度）= **0** → 栏外框膨胀、tab 与图标位置纹丝不动。 */
-.bottom-nav{--nav-grow:0px;--nav-sh-rest:0 -2px 14px rgba(0,0,0,.10);--nav-px:3px;--nav-py:6px;--nav-r:999px;/* ★R229 底栏自己的前景色（用户："未选中内容的对比度更弱"，酷安参考图的未选中图标/文字是**近纯黑**、实测亮度 <150）：不直接换成 --text（R172⑫ 的教训：日主题 --text 近黑，会比选中主色还抢眼＝层级倒挂），而是混出"比 --text-secondary 深一档、又不到 --text"的底栏专属色 */--nav-fg:color-mix(in srgb, var(--text) 82%, var(--text-secondary));position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nab,0px) + 22px + env(safe-area-inset-bottom));z-index:130;display:flex;gap:2px;/* ★★R235 撤销 R234 的"浮起期栏压暗"（用户："it之家那个长按浮起气泡出来，不会让导航栏整体变暗的啊"）：
+.bottom-nav{--nav-grow:0px;--nav-sh-rest:0 -2px 14px rgba(0,0,0,.10);--nav-px:3px;--nav-py:6px;--nav-r:999px;/* ★R229 底栏自己的前景色（用户："未选中内容的对比度更弱"，酷安参考图的未选中图标/文字是**近纯黑**、实测亮度 <150）：不直接换成 --text（R172⑫ 的教训：日主题 --text 近黑，会比选中主色还抢眼＝层级倒挂），而是混出"比 --text-secondary 深一档、又不到 --text"的底栏专属色 */--nav-fg:color-mix(in srgb, var(--text) 82%, var(--text-secondary));position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nab,0px) + var(--nav-btm-gap,22px) + env(safe-area-inset-bottom));z-index:130;display:flex;gap:2px;/* ★★R235 撤销 R234 的"浮起期栏压暗"（用户："it之家那个长按浮起气泡出来，不会让导航栏整体变暗的啊"）：
    参考图里栏的灰是**常态**磨砂透出背后内容造成的，浮起时栏一动不动。改回 card-bg。
    ⚠️JS 仍在入场/settle/收尾三处同步给 nav 写 --lp（CSS 变量只向下继承），当前 CSS 不引用它 ——
    留着是为了栏若将来要跟随 --lp 变化时无需动 JS；要启用就改这条 background 的 color-mix。 */background:var(--card-bg);border:1px solid var(--border);border-radius:999px;padding:var(--nav-py) var(--nav-px);box-shadow:var(--nav-sh-rest),0 0 0 rgba(0,0,0,0);width:calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right) + var(--nav-grow));max-width:calc(640px + var(--nav-grow));/* ★R60: 横向滚动条（nav-pill 滑动动画的 transform 外框会撑出瞬时闪条）由下面的 overflow-x:clip 一并解决 */
@@ -13577,6 +13651,14 @@ function getDateMemos(date,span){
   return base;
 }
 // 视图图标映射（下拉选项与 trigger 共用，单一来源）
+/* ★R262 手机端顶栏左槽单一口径：列表视图=状态分段，其他视图=视图名；手机多选时两者都让位给中央「已选 N 条」胶囊 */
+function _syncTopSlot(){
+  var listViews=(currentView==='list'||currentView==='today'||currentView==='month');
+  var mobileBatch=(window.innerWidth<=560 && document.body.classList.contains('batch-on'));
+  var ss=document.getElementById('statusSeg'),vt=document.getElementById('viewTitle');
+  if(ss)ss.style.display=(listViews&&!mobileBatch)?'flex':'none';
+  if(vt)vt.style.display=(!listViews&&!mobileBatch)?'block':'none';
+}
 function updateTitle(){
   var tb=document.getElementById('trash-btn-top');
     if(tb)tb.classList.toggle('active',currentView==='trash');
@@ -14582,7 +14664,7 @@ function positionNavPill(retry){
   pill._lastL=l;pill._lastW=w;
   if(pl!=null&&(Math.abs(l-pl)>4||Math.abs(w-pw)>4))_navGlideStart();
 }
-window.addEventListener('resize',function(){positionNavPill();if(typeof fitCalGrid==='function'&&document.getElementById('calendarView')&&document.getElementById('calendarView').style.display!=='none')fitCalGrid();});
+window.addEventListener('resize',function(){positionNavPill();_syncTopSlot();if(typeof fitCalGrid==='function'&&document.getElementById('calendarView')&&document.getElementById('calendarView').style.display!=='none')fitCalGrid();});
 window.addEventListener('focus',function(){positionNavPill();});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)positionNavPill();});
 /* ★R143 底栏宽度还会被「页面纵向滚动条出现/消失」改掉（固定元素宽度是百分比 → 视口内容宽变 15px），
@@ -14773,9 +14855,8 @@ function setView(v){
     var nav=document.getElementById('bottomNav');
     var bar=document.getElementById('batchBar');
     var nabPx=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nab'))||0;
-    /* ★R151③ 必须与 CSS `.bottom-nav` 的 `bottom:calc(var(--nab) + 22px + …)` 保持一致（同源口径）：
-       旧值 10 是「底栏贴底」时代的间距；泡放大成「大团」后底栏上移到 22px（给泡向下溢出的空间）。 */
-    var gap=22;
+    /* ★R262① 与 CSS `--nav-btm-gap` 同源（手机 36 / 桌面 22），底栏上抬时 batchBar 与 body 留白自动跟随 */
+    var gap=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-btm-gap'))||22;
     var navFloat=nabPx+gap;
     var navVisible=(nav && getComputedStyle(nav).display!=='none');
     var navH=navVisible?navRestHeight():0;   /* ★R172① 用「常态高度」，浮起期也如此（见 navRestHeight 说明） */
@@ -14921,6 +15002,7 @@ function batchCopySelected(){
 function cancelBatch(){
   batchEnabled=false;
   document.body.classList.add('batch-off');document.body.classList.remove('batch-on');
+  _syncTopSlot();
   var _tb=document.getElementById('tool-batch'); if(_tb)_tb.classList.remove('active');
   clearSelection();
   var abEl=document.getElementById('add-btn'); if(abEl){var lv=(currentView==='list'||currentView==='today'||currentView==='month');var cnt=lv?document.querySelectorAll('.memo-item[data-id],.trash-item[data-id]').length:0;abEl.style.display=(lv&&cnt>0)?'':'none';}
@@ -15442,8 +15524,7 @@ function render(){
   var listViews=(currentView==='list'||currentView==='today'||currentView==='month');
   var list=listViews?(currentView==='today'?getDateMemos(new Date(),'day'):currentView==='month'?getDateMemos(new Date(),'month'):getFilteredMemos()):[];
   filterBar.style.display=listViews?'':'none';
-  var _statusSeg=document.getElementById('statusSeg');if(_statusSeg)_statusSeg.style.display=listViews?'flex':'none';
-  var _viewTitleEl=document.getElementById('viewTitle');if(_viewTitleEl)_viewTitleEl.style.display=listViews?'none':'block';
+  _syncTopSlot();
   /* ★R134 空状态文案跟当前 tab 走：放在"是否显示"之外 —— 列表非空时框虽隐藏，文案也要先归位，
      否则从「本月」切回「备忘录」会留着"本月还没有备忘"（下次列表空了才被改回来）。 */
   if(listViews)syncEmptyStateText();
@@ -22575,6 +22656,7 @@ function bindEvents(){
     batchEnabled=!batchEnabled;
     document.body.classList.toggle('batch-off',!batchEnabled);
     document.body.classList.toggle('batch-on',batchEnabled);
+    _syncTopSlot();
     updateBatchBar();
     var abEl=document.getElementById('add-btn');
     if(abEl){var lv=(currentView==='list'||currentView==='today'||currentView==='month');var cnt=lv?document.querySelectorAll('.memo-item[data-id],.trash-item[data-id]').length:0;abEl.style.display=(lv&&cnt>0&&!batchEnabled)?'':'none';}
