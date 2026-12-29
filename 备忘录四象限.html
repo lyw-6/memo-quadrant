@@ -4013,25 +4013,7 @@ body.search-on #search-toggle,body.search-on #fabAdd{display:none!important;}
   #filterBar .compact-pill{height:34px;padding:0 11px;border-color:transparent;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);font-size:12px;color:var(--text);}
   #filterBar .compact-pill.active{box-shadow:0 4px 14px rgba(0,0,0,.06);}
 }
-/* ③ 顶栏左上「多选」圆钮（手机与顶栏圆钮同款；桌面同 btn-icon） */
-#multi-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);
-  display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;padding:0;margin-right:6px;}
-#multi-btn svg{width:15px;height:15px;pointer-events:none;}
-body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);border-color:transparent;}
-@media (max-width:560px){
-  .container .header #multi-btn{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:none;background:var(--card-bg);
-    box-shadow:0 4px 14px rgba(0,0,0,.08);color:var(--text);margin-right:0;}
-  .container .header #multi-btn svg{width:17px;height:17px;}
-  body.batch-on .container .header #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);}
-}
-@media (max-width:380px){
-  .container .header #multi-btn{width:34px;height:34px;flex:0 0 34px;}
-  .container .header #multi-btn svg{width:16px;height:16px;}
-}
-@media (max-width:340px){
-  .container .header #multi-btn{width:32px;height:32px;flex:0 0 32px;}
-  .container .header #multi-btn svg{width:15px;height:15px;}
-}
+/* ③ ★R269 原「多选」圆钮已改为侧栏按钮 #drawer-btn（样式见文末 R269 块）；多选由长按条目进入 */
 /* ④ 日历新顶栏：大标题(2026/12) + 视图切换圆钮 + 胶囊(搜索 / ⋮) + 浮层菜单 */
 .cal-head{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin-bottom:8px;position:relative;}
 .cal-title-wrap{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:2px;}
@@ -4172,6 +4154,172 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
 .container .header .status-seg.seg-drag .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;}
 .container .header .status-seg.seg-drag .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
 .cal-mode-seg.seg-drag .cal-mode-btn:active,.status-seg.seg-drag .filter-chip:active{transform:none;}
+/* ================= ★R269 侧边抽屉（分类→文件夹）+ 桌面常驻侧栏 ================= */
+.drawer-mask{position:fixed;inset:0;z-index:178;background:rgba(15,23,42,.42);opacity:0;pointer-events:none;transition:opacity .26s ease;}
+body.drawer-open .drawer-mask{opacity:1;pointer-events:auto;}
+.side-drawer{position:fixed;left:0;top:0;bottom:0;z-index:179;width:min(82vw,320px);display:flex;flex-direction:column;
+  background:var(--bg);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(0,0,0,.22);
+  transform:translateX(-103%);transition:transform .28s cubic-bezier(.22,.61,.36,1);
+  padding-top:calc(var(--sat,env(safe-area-inset-top,0px)) + 6px);}
+body.drawer-open .side-drawer{transform:none;}
+body.drawer-open{overflow:hidden;}
+/* 玻璃主题：--bg 是半透明，抽屉/编辑页直接用它会把背后内容透出来 → 给一层近乎实白的毛玻璃底 */
+[data-theme="glass"] .side-drawer,[data-theme="glass"] .folder-edit{background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(255,255,255,.94));
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);}
+.sd-head{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 8px 18px;flex:none;}
+.sd-title{font-size:20px;font-weight:700;color:var(--text);letter-spacing:.4px;}
+.sd-new{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.sd-new:hover{background:var(--hover-bg);}
+.sd-new svg{width:19px;height:19px;}
+.sd-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;}
+.sd-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;flex:none;}
+.sd-row{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:0 12px;border:none;background:transparent;
+  color:var(--text);font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+.sd-row + .sd-row{border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent);}
+.sd-row:hover,.sd-row:active,.sd-row.pressing{background:var(--hover-bg);}
+.sd-row.on{background:var(--nav-pill-bg);}
+.sd-row.on .sd-name,.sd-row.on .sd-count{color:var(--color-primary,#6366f1);}
+.sd-row.on .sd-name{font-weight:600;}
+.sd-ico{width:34px;height:34px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--fc,#6366f1) 16%,transparent);color:var(--fc,#6366f1);}
+.sd-ico svg{width:19px;height:19px;}
+.sd-ico.folder{background:transparent;}
+.sd-ico.folder svg{width:22px;height:22px;}
+.sd-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:calc(var(--dep,0) * 20px);}
+.sd-count{flex:none;font-size:13px;font-weight:400;color:var(--text-tertiary);font-variant-numeric:tabular-nums;}
+.sd-chev{width:14px;height:14px;flex:none;color:var(--text-tertiary);opacity:.75;}
+.sd-sec{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0 8px;flex:none;}
+.sd-sec-t{font-size:13px;color:var(--text-secondary);font-weight:500;}
+.sd-add{width:30px;height:30px;border-radius:50%;border:none;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.sd-add:hover{background:var(--hover-bg);color:var(--text);}
+.sd-add svg{width:18px;height:18px;}
+.sd-empty{padding:16px 8px;font-size:12.5px;color:var(--text-tertiary);text-align:center;}
+/* 文件夹操作面板（长按/右键）：手机底部表单，桌面居中卡片 */
+.sd-sheet-mask{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.42);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s ease;}
+.sd-sheet-mask.open{opacity:1;pointer-events:auto;}
+.sd-sheet{width:100%;max-width:460px;background:var(--card-bg);border:1px solid var(--border);border-radius:18px 18px 0 0;
+  padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.22);
+  transform:translateY(24px);transition:transform .26s cubic-bezier(.22,.61,.36,1);}
+.sd-sheet-mask.open .sd-sheet{transform:none;}
+@media (min-width:561px){
+  .sd-sheet-mask{align-items:center;}
+  .sd-sheet{border-radius:18px;padding:8px 10px 10px;}
+}
+.sd-sh-title{padding:10px 12px 8px;font-size:13px;font-weight:600;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sd-sh-desc{padding:0 12px 10px;font-size:13px;line-height:1.6;color:var(--text-secondary);}
+.sd-sh-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:none;border-radius:12px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.sd-sh-item:hover{background:var(--hover-bg);}
+.sd-sh-item.danger{color:#e74c3c;}
+.sd-sh-item.cancel{color:var(--text-secondary);justify-content:center;border-top:1px solid var(--border);border-radius:0 0 12px 12px;margin-top:4px;}
+.sd-sh-item svg{width:19px;height:19px;flex:none;}
+.sd-sh-row{display:flex;gap:8px;padding:6px 6px 8px;}
+.sd-sh-input{flex:1 1 auto;min-width:0;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);
+  font-family:inherit;font-size:15px;padding:0 12px;outline:none;}
+.sd-sh-input:focus{border-color:var(--color-primary,#6366f1);}
+.sd-sh-btn{flex:none;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:var(--hover-bg);color:var(--text);
+  font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+.sd-sh-btn.primary{background:var(--color-primary,#6366f1);border-color:transparent;color:#fff;}
+.sd-sh-btn.danger{background:#e74c3c;border-color:transparent;color:#fff;}
+.sd-sh-swatches{display:flex;flex-wrap:wrap;gap:12px;padding:8px 14px 12px;}
+.sd-sh-swatches .sd-sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);cursor:pointer;}
+.sd-sh-swatches .sd-sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--text);}
+.sd-sh-list{max-height:min(52vh,420px);overflow-y:auto;padding:0 2px 4px;}
+.sd-sh-list .sd-sh-item{padding-left:calc(12px + var(--dep,0) * 18px);}
+.sd-sh-list .sd-sh-item.cur{color:var(--color-primary,#6366f1);font-weight:600;}
+/* ★R269b 编辑文件夹页（抽屉头部笔按钮 → 全屏编辑页：文件夹可拖拽排序 + 每行 ⋯） */
+.folder-edit{position:fixed;inset:0;z-index:290;background:var(--bg);display:none;flex-direction:column;
+  padding-top:calc(var(--sat,env(safe-area-inset-top,0px)) + 6px);}
+.folder-edit.open{display:flex;animation:feIn .22s ease-out both;}
+@keyframes feIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.fe-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding:6px 14px 8px;flex:none;}
+.fe-title{text-align:center;font-size:17px;font-weight:700;color:var(--text);}
+.fe-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);
+  color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.fe-btn svg{width:19px;height:19px;pointer-events:none;}
+.fe-btn:active{transform:scale(.94);}
+.fe-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:6px 14px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;}
+.fe-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;flex:none;}
+.fe-row{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 8px 0 12px;background:transparent;font-size:15px;color:var(--text);}
+.fe-row + .fe-row{border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent);}
+.fe-ghost .fe-row{opacity:.45;pointer-events:none;}
+.fe-row .sd-ico{width:34px;height:34px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--fc,#6366f1) 16%,transparent);color:var(--fc,#6366f1);}
+.fe-row .sd-ico svg{width:19px;height:19px;}
+.fe-row .sd-ico.folder{background:transparent;}
+.fe-row .sd-ico.folder svg{width:22px;height:22px;}
+.fe-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:calc(var(--dep,0) * 18px);font-weight:500;}
+.fe-count{flex:none;font-size:13px;color:var(--text-tertiary);}
+.fe-row .sd-chev{width:14px;height:14px;flex:none;color:var(--text-tertiary);opacity:.7;}
+.fe-dots{width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--border);background:transparent;
+  color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.fe-dots:hover{background:var(--hover-bg);color:var(--text);}
+.fe-dots svg{width:17px;height:17px;}
+.fe-handle{width:30px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text-tertiary);
+  cursor:grab;touch-action:none;border-radius:8px;margin-right:-2px;}
+.fe-handle:active{cursor:grabbing;background:var(--hover-bg);}
+.fe-handle svg{width:18px;height:18px;pointer-events:none;}
+.fe-row.fe-drag{background:var(--hover-bg);border-radius:12px;position:relative;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.14);}
+/* ★R269c 撤销/重做搬到筛选行最右（编辑态才出现，浏览态 display:none）：
+   DOM 从 header 挪到 #filterBar 尾部（在 filterBar 内才有 flex 排布）；同排同高 34 圆钮。
+   选择器故意用 .filter-bar（类，0,3,0）而不是 #filterBar —— 要让 hdr-off 那条 (0,5,1) 的固定胶囊样式压过它。 */
+.filter-bar .hist-actions{margin-left:auto;gap:6px;flex:0 0 auto;}
+.filter-bar .hist-actions .btn-icon{width:34px;height:34px;flex:none;border-radius:50%;border:none;background:var(--card-bg);
+  box-shadow:0 4px 14px rgba(0,0,0,.06);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;}
+.filter-bar .hist-actions .btn-icon svg{width:17px;height:17px;}
+.filter-bar .hist-actions .btn-icon:disabled{opacity:.4;}
+/* 玻璃主题 .filter-bar 原本的 backdrop-filter 会把它变成 fixed 后代的包含块 → hdr-off 时 fixed 到右上会错位（现在 filterBar 背景已透明，去掉这条无视觉影响） */
+#filterBar{-webkit-backdrop-filter:none;backdrop-filter:none;}
+/* 筛选行的「当前文件夹」胶囊（非全部时出现；点一下清除筛选） */
+#folder-chip{display:none;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;border:none;background:var(--nav-pill-bg);
+  color:var(--color-primary,#6366f1);font-family:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;flex:0 0 auto;}
+#folder-chip.show{display:inline-flex;}
+#folder-chip svg{width:14px;height:14px;flex:none;}
+#folder-chip .fc-x{font-size:12px;font-weight:500;opacity:.75;margin-left:1px;flex:none;}
+#folder-chip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* 顶栏左上：侧栏按钮（与 ⋯ 圆钮同款、镜像） */
+#drawer-btn{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:none;background:var(--card-bg);
+  box-shadow:0 4px 14px rgba(0,0,0,.08);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+#drawer-btn svg{width:19px;height:19px;pointer-events:none;}
+@media (max-width:380px){ #drawer-btn{width:34px;height:34px;flex-basis:34px;} #drawer-btn svg{width:17px;height:17px;} }
+@media (max-width:340px){ #drawer-btn{width:32px;height:32px;flex-basis:32px;} #drawer-btn svg{width:16px;height:16px;} }
+/* ===== ★R269 桌面/宽屏（≥1024）：侧边栏常驻 248 + 内容列 860 + 浮动元素对齐内容列 ===== */
+@media (min-width:1024px){
+  body{padding-left:268px;}                                  /* 248 侧栏 + 20 外边距 */
+  .container{max-width:860px;}
+  .side-drawer{width:248px;transform:none;z-index:60;box-shadow:none;transition:none;padding-top:16px;}
+  .drawer-mask{display:none;}
+  #drawer-btn{display:none;}
+  /* 顶栏：与手机同款「状态胶囊 + 圆钮 ⋯」，胶囊靠左（左侧无按钮，绝对居中会孤立） */
+  .container .header{position:relative;height:50px;margin-bottom:4px;gap:8px;padding:0;}
+  .container .header .header-actions{display:contents;}
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:none;
+    background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);color:var(--text);display:flex;align-items:center;justify-content:center;}
+  .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
+  .container .header .header-actions .more-wrap-h{margin-left:auto;order:4;}
+  .container .header .status-seg{position:relative;left:auto;top:auto;transform:none;order:2;flex:0 0 auto;margin:0;min-width:0;max-width:none;
+    background:var(--card-bg);border:1px solid var(--border);border-radius:999px;padding:2px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
+  .container .header .status-seg .filter-chip{flex:0 0 auto;height:30px;padding:0 12px;font-size:12px;font-weight:500;color:var(--text-secondary);background:transparent;border:none;box-shadow:none;border-radius:999px;}
+  .container .header .status-seg .filter-chip.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
+  .container .header .status-seg .filter-chip .count{font-size:11px;margin-left:0;opacity:.65;}
+  body.batch-on .container .header .status-seg{display:none;}
+  body.batch-on .container .header #app-sub{display:inline;margin-left:2px;font-size:13px;}
+  /* 筛选行：与顶栏同一套悬浮胶囊 */
+  #filterBar{gap:8px;}
+  #filterBar .select-trigger,#compact-pill{height:34px;padding:0 12px;border-color:transparent;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);font-size:12.5px;color:var(--text);}
+  #folder-chip{height:34px;}
+  /* 底栏 / 搜索 / + / 提示：对齐内容列（主区中心） */
+  .bottom-nav{left:calc(248px + (100% - 248px) / 2);width:calc(100% - 288px + var(--nav-grow));max-width:calc(860px + var(--nav-grow));}
+  #search-toggle{left:calc(268px + max(0px, (100% - 1148px) / 2));}
+  #fabAdd{right:calc(20px + max(0px, (100% - 1148px) / 2));}
+  #searchBar{left:calc(248px + 14px);right:14px;}
+  .batch-bar{left:calc(248px + (100% - 248px) / 2);}
+  .toast{left:calc(248px + (100% - 248px) / 2);}
+  .memo-item:hover{box-shadow:0 2px 10px rgba(0,0,0,.06);}
+}
 </style>
 </head>
 <body data-page-node-id="8kpHkX0o6RdZTLWTWFa8G2">
@@ -4179,7 +4327,8 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
 <div class="header" data-page-node-id="4gw1JwHktBDGQokYUxDrni">
   <!-- ★R261 去掉固定「logo + 备忘录」品牌块：底栏已有「备忘录」入口、点 logo 回列表与底栏重复，
        且日历/四象限等视图下固定写「备忘录」本身是误导。左槽改为「状态分段（列表视图）/ 当前视图名（其他视图）」 -->
-  <button class="multi-btn" id="multi-btn" type="button" title="多选" aria-label="多选"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3.5 6 1.6 1.6L8 4.6"/><path d="m3.5 12 1.6 1.6L8 10.6"/><path d="m3.5 18 1.6 1.6L8 16.6"/></svg></button>
+  <!-- ★R269 左上角＝侧边栏（文件夹）按钮：点开左侧抽屉（≥1024 桌面常驻侧栏，按钮隐藏）；多选仍由长按条目进入 -->
+  <button class="drawer-btn" id="drawer-btn" type="button" title="文件夹" aria-label="打开文件夹侧栏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>
   <div class="status-seg" id="statusSeg">
     <div class="filter-chip active" data-filter="all" data-page-node-id="vkTIDyhz6jdQneSJTODVOt">全部<span class="count" id="count-all" data-page-node-id="HqgaVkACkAlq0KS8kSfOXE"></span></div>
     <div class="filter-chip" data-filter="todo" data-page-node-id="dXvk3FWswrGsHl3bXd5FYG">待办<span class="count" id="count-todo" data-page-node-id="ARxXaOXCo4OnRTvrCCEivI"></span></div>
@@ -4211,10 +4360,7 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
       </div>
     </div>
     <!-- ★R265 设置钮已搬进 ⋯ 菜单（#headerMore 内 id 不变），顶栏不再有齿轮 -->
-    <div class="hist-actions" id="histActions" data-page-node-id="c7tdEhBecJOOvrCfs58NNa">
-        <button class="btn-icon" id="undo-btn" title="撤销 (Ctrl+Z)" aria-label="撤销" data-page-node-id="p00f4IQjKY0vhNHHrx8lHS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="AWtQaAUuc3AdsiJpnSszRl"><path d="M9 14 4 9l5-5" data-page-node-id="RDcojS7SXZZLp1HuMuqD1J"/><path d="M4 9h11a5 5 0 0 1 0 10h-1" data-page-node-id="NGCAMHlW2Ub4MUAcBKNRLi"/></svg></button>
-        <button class="btn-icon" id="redo-btn" title="重做 (Ctrl+Y)" aria-label="重做" data-page-node-id="RJd3dqEQ3njthQjNIRctC2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="7BxB6B2X3N1v6con2AsFRY"><path d="m15 14 5-5-5-5" data-page-node-id="pEZYTBTGwvvlFL7H3G6Z0D"/><path d="M20 9H9a5 5 0 0 0 0 10h1" data-page-node-id="TaCFssXoUi0qqq7HXiD38C"/></svg></button>
-      </div>
+    <!-- ★R269c 撤销/重做搬到第二行筛选行最右（#filterBar 内），编辑态不再挤在顶栏左；hdr-off 时仍 fixed 到右上 -->
   </div>
 </div>
 
@@ -4262,8 +4408,8 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
       <div class="sec-body" data-page-node-id="E4XNVSikysCjUBDeZl3kJe"><div id="view-prefs" data-page-node-id="W3jtOlXzlrjmKUEXDPtmyk"></div></div>
     </div>
     <div class="settings-section collapsed" data-page-node-id="Qo078R8qEmVB4PBcP0eDLt">
-      <div class="sec-head" data-sec="cats" data-page-node-id="evVB5qdgA8RCH3HcsnxSiQ"><span data-page-node-id="RfjNnAr4thT15k3OZLjsRi">标签管理</span><span class="sec-toggle" data-page-node-id="h1k8Rx1dbB2pNZYf7E6HhU">▾</span></div>
-      <div class="sec-body" data-page-node-id="qcoilecfVM5TB0b1dv8Hzr"><div id="category-settings" data-page-node-id="V8OEdjSMXqFaTr4aZld2KU"></div><button class="add-cat-btn" id="add-cat-btn" data-page-node-id="rWdBCypzuHKCOLDcR36XJd">+ 添加标签</button></div>
+      <div class="sec-head" data-sec="cats" data-page-node-id="evVB5qdgA8RCH3HcsnxSiQ"><span data-page-node-id="RfjNnAr4thT15k3OZLjsRi">文件夹管理</span><span class="sec-toggle" data-page-node-id="h1k8Rx1dbB2pNZYf7E6HhU">▾</span></div>
+      <div class="sec-body" data-page-node-id="qcoilecfVM5TB0b1dv8Hzr"><div id="category-settings" data-page-node-id="V8OEdjSMXqFaTr4aZld2KU"></div><button class="add-cat-btn" id="add-cat-btn" data-page-node-id="rWdBCypzuHKCOLDcR36XJd">+ 添加文件夹</button></div>
     </div>
     <div class="settings-section collapsed" data-page-node-id="1i7WGHultLMor7s97rWkLG">
       <div class="sec-head" data-sec="cal" data-page-node-id="9aY6VHU7zlz36KtAh4uiHY"><span data-page-node-id="cB1YWRdMQFSd2QEBFywLcX">日历设置</span><span class="sec-toggle" data-page-node-id="N7H35z6zt6wbMn08UDAnnT">▾</span></div>
@@ -4334,12 +4480,9 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
     </div>
   </div>
 <div class="filter-bar" id="filterBar" data-page-node-id="BamQeRHT74XgFE27BIe6Zb">
-  <!-- ★R261 状态页签已上移进顶栏 #statusSeg（此处只留分类与排序下拉） -->
+  <!-- ★R269 分类下拉删除（分类→文件夹后只由侧边栏承担）；筛选行最左加「当前文件夹」胶囊（非全部时出现） -->
   <div class="filter-divider" data-page-node-id="yUAIB9C21auqhWrXHJPTgN"></div>
-  <div class="custom-select" id="cat-filter-select" data-page-node-id="YbNWpO0YKxS58oZc074dPt">
-    <div class="select-trigger" data-value="all" tabindex="0" data-page-node-id="HbdYd9NNYw3TZ6DA5zgH76"><svg class="trigger-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="H8hKFS2CWCRebB7c7wdvuB"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" data-page-node-id="vwBP39kQwc6AcQJukJc3oN"/></svg><span id="cat-filter-label" data-page-node-id="uiBYaLuGoWU0t0xQcplaw3">全部</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="FyvSEDDSrHpGrQNFw1yFTD"><path d="M6 9l6 6 6-6" data-page-node-id="ObbLbjKMR2VcDEl2l1ulZN"/></svg></div>
-    <div class="select-dropdown" id="cat-filter-dropdown" data-page-node-id="QqDWAO8EpAW7gt4c4RBW9k"></div>
-  </div>
+  <button class="folder-chip" id="folder-chip" type="button" title="清除文件夹筛选" aria-label="清除文件夹筛选"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="folder-chip-name"></span><span class="fc-x">✕</span></button>
   <div class="custom-select" id="sort-filter-select" data-page-node-id="11DwrbDS3CkeBvh1FBW30P">
     <div class="select-trigger" data-value="custom" tabindex="0" data-page-node-id="2oqBZL68i8c0KKmC2CGgZy"><svg class="trigger-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="5v7NUmfjmhD6WHZtHTao1K"><path d="M7 4v16M7 20l-3-3M7 4l3 3M17 20V4M17 4l-3 3M17 20l3-3" data-page-node-id="rJawyRKBZkoHimkGIpFw7D"/></svg><span id="sort-filter-label" data-page-node-id="BzYT6Qgu5APO9ZOofeo3M6">自定义</span><span class="sort-dir" id="sort-dir-btn" role="button" tabindex="-1" title="切换升序/降序" aria-label="切换升序/降序"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="PYjuwZdUvq9uRnnmZoql0y"><path d="M6 9l6 6 6-6" data-page-node-id="TAImsK1cDcvk4ziGnPoXUX"/></svg></div>
     <div class="select-dropdown" id="sort-filter-dropdown" data-page-node-id="laG036kHsJXKxzaBF03gMk">
@@ -4350,6 +4493,11 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
   </div>
   <!-- ★R266 省略视图从 ⋯ 菜单搬回筛选行「自定义」右侧（与下拉同款胶囊，开启用全站选中 token） -->
   <button class="select-trigger compact-pill" id="compact-pill" type="button" title="省略视图（一行两个）" aria-label="省略视图" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/></svg><span>省略视图</span></button>
+  <!-- ★R269c 撤销/重做：编辑态出现在筛选行最右（原来是顶栏左侧，挤在侧栏钮与状态胶囊之间）；浏览态 display:none -->
+  <div class="hist-actions" id="histActions" data-page-node-id="c7tdEhBecJOOvrCfs58NNa">
+    <button class="btn-icon" id="undo-btn" title="撤销 (Ctrl+Z)" aria-label="撤销" data-page-node-id="p00f4IQjKY0vhNHHrx8lHS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="AWtQaAUuc3AdsiJpnSszRl"><path d="M9 14 4 9l5-5" data-page-node-id="RDcojS7SXZZLp1HuMuqD1J"/><path d="M4 9h11a5 5 0 0 1 0 10h-1" data-page-node-id="NGCAMHlW2Ub4MUAcBKNRLi"/></svg></button>
+    <button class="btn-icon" id="redo-btn" title="重做 (Ctrl+Y)" aria-label="重做" data-page-node-id="RJd3dqEQ3njthQjNIRctC2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="7BxB6B2X3N1v6con2AsFRY"><path d="m15 14 5-5-5-5" data-page-node-id="pEZYTBTGwvvlFL7H3G6Z0D"/><path d="M20 9H9a5 5 0 0 0 0 10h1" data-page-node-id="TaCFssXoUi0qqq7HXiD38C"/></svg></button>
+  </div>
 </div>
 
 <div id="listView" class="memo-list" data-page-node-id="V5abp5WYDCsquStxX2ck0H"></div>
@@ -4423,6 +4571,27 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
     <div class="gc-swatches" id="gcSwatches" data-page-node-id="e5up9OL60uFe7nNUzGhLiC"></div>
     <div class="gc-actions" data-page-node-id="VBURfyTqS0RGDIBVDuuZqs"><div class="popup-cancel" id="gcCancel" role="button" tabindex="0" data-page-node-id="GbP6lIgeX605aV6UUAUuTH">取消</div></div>
   </div>
+</div>
+
+<!-- ★R269 侧边抽屉（分类→文件夹）：手机/平板由左上按钮打开，桌面 ≥1024 常驻左侧 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="side-drawer" id="sideDrawer" aria-label="文件夹">
+  <div class="sd-head">
+    <span class="sd-title">备忘录</span>
+    <button class="sd-new" id="sd-edit-folders" type="button" title="编辑文件夹" aria-label="编辑文件夹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+  </div>
+  <div class="sd-body" id="sdBody"></div>
+</aside>
+<!-- 文件夹操作面板（长按/右键触发，内容动态渲染） -->
+<div class="sd-sheet-mask" id="sdSheetMask"><div class="sd-sheet" id="sdSheet"></div></div>
+<!-- ★R269b 「编辑文件夹」页（抽屉头部笔按钮进入）：✕/✓ 退出、淡色 全部/未分类、文件夹行带 ⋯ 与拖拽手柄 -->
+<div class="folder-edit" id="folderEdit" aria-label="编辑文件夹">
+  <div class="fe-head">
+    <button class="fe-btn" id="fe-close" type="button" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    <div class="fe-title">编辑文件夹</div>
+    <button class="fe-btn fe-ok" id="fe-done" type="button" aria-label="完成" title="完成"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button>
+  </div>
+  <div class="fe-body" id="feBody"></div>
 </div>
 
 <!-- ★R93 分组管理面板：集中改名/改色/置顶/删除/新建，解决"只能一个个点组头 ⋮ 才能管分组" -->
@@ -13530,7 +13699,7 @@ function loadViewPrefs(){
 function loadData(){
   try{
     var raw=localStorage.getItem(STORAGE_KEY);
-    if(!raw){memos=[];deleted=[];archived=[];stats={totalCreated:0,totalCompleted:0};categories=getDefaultCategories();viewPrefs=loadViewPrefs();return;}
+    if(!raw){memos=[];deleted=[];archived=[];stats={totalCreated:0,totalCompleted:0};categories=getDefaultCategories();ensureFolderData();viewPrefs=loadViewPrefs();return;}
     var parsed=JSON.parse(raw);
     memos=parsed.memos||[];
     deleted=parsed.deleted||[];
@@ -13568,10 +13737,28 @@ function loadData(){
       var _nt=String(m.text==null?'':m.text).replace(/^([ \t]*)\[([ xX])\] (?=\S)/gm,function(_m0,ind,c){return ind+'['+c+']  ';});
       if(_nt!==(m.text==null?'':m.text)){m.text=_nt;m._esc=undefined;needSave=true;}
     }
+    ensureFolderData();
     if(needSave) saveData();
-  }catch(e){memos=[];deleted=[];archived=[];stats={totalCreated:0,totalCompleted:0};categories=getDefaultCategories();}
+  }catch(e){memos=[];deleted=[];archived=[];stats={totalCreated:0,totalCompleted:0};categories=getDefaultCategories();ensureFolderData();}
 }
 function getDefaultCategories(){var r={};for(var k in DEFAULT_CATEGORIES)r[k]={label:DEFAULT_CATEGORIES[k].label,color:DEFAULT_CATEGORIES[k].color};return r;}
+/* ★R269 文件夹（原「分类」）：categories 仍是扁平对象，新增可选字段 parent 表达子文件夹。
+   旧数据没有 parent → 自动视为顶层；other 固定为「未分类」（不参与层级、不可改名/删除）。
+   列表筛选与四象限筛选一律按「含子文件夹」口径（catInFilter）。 */
+function catParent(k){if(k==='other')return '';var c=categories[k];return (c&&c.parent&&c.parent!==k&&categories[c.parent])?c.parent:'';}
+function catChildren(k){var out=[];for(var key in categories){if(catParent(key)===k)out.push(key);}return out;}
+function catRoots(){var out=[];for(var key in categories){if(key!=='other'&&!catParent(key))out.push(key);}return out;}
+function catSubtree(k){var out=[],stack=[k],seen={};while(stack.length){var c=stack.pop();if(seen[c]||!categories[c])continue;seen[c]=1;out.push(c);for(var key in categories){if(catParent(key)===c)stack.push(key);}}return out;}
+function catInFilter(catKey,filterKey){if(filterKey==='all')return true;if(!categories[filterKey])return false;return catSubtree(filterKey).indexOf(catKey)>=0;}
+function catFlatOrder(){var out=[],seen={};function walk(keys,depth){for(var i=0;i<keys.length;i++){var k=keys[i];if(seen[k]||!categories[k])continue;seen[k]=1;out.push({key:k,depth:depth});var ch=catChildren(k);if(ch.length)walk(ch,depth+1);}}walk(catRoots(),0);if(categories.other&&!seen.other)out.push({key:'other',depth:0});return out;}
+function catLabel(k){return k==='other'?'未分类':((categories[k]&&categories[k].label)||k);}
+function catCount(k){if(k==='all')return memos.length;if(!categories[k])return 0;var set=catSubtree(k),map={};for(var i=0;i<set.length;i++)map[set[i]]=1;var n=0;for(var j=0;j<memos.length;j++){if(map[memos[j].category])n++;}return n;}
+function ensureFolderData(){
+  if(!categories||typeof categories!=='object')categories={};
+  if(!categories.other)categories.other={label:'未分类',color:'#6b7280'};
+  categories.other.label='未分类';categories.other.parent='';
+  for(var k in categories){var p=categories[k].parent;if(p&&(p===k||!categories[p]))categories[k].parent='';}
+}
 function saveData(){var data={memos:memos,deleted:deleted,archived:archived,categories:categories,stats:stats,daySummaries:daySummaries,weekStart:weekStart,viewPrefs:viewPrefs,batchEnabled:batchEnabled,memo_groups:memo_groups,collapsedGroups:collapsedGroups,lockHash:lockHash,adminHash:adminHash,lockHint:lockHint,version:7};localStorage.setItem(STORAGE_KEY,JSON.stringify(data));_calRev=(typeof _calRev==='number'?_calRev:0)+1;updateStats();showSaveHint();scheduleCommit();_syncNativeReminders();}
 function showSaveHint(){}
 function generateId(){return 'm'+Date.now().toString(36)+Math.random().toString(36).substr(2,6);}
@@ -13580,7 +13767,7 @@ function getFilteredMemos(){
   var list=memos.slice();
   if(currentFilter==='todo') list=list.filter(function(m){return !m.done;});
   else if(currentFilter==='done') list=list.filter(function(m){return m.done;});
-  if(currentCatFilter!=='all') list=list.filter(function(m){return m.category===currentCatFilter;});
+  if(currentCatFilter!=='all') list=list.filter(function(m){return catInFilter(m.category,currentCatFilter);});
   if(sortField!=='custom'){
     var sdir=sortDir==='asc'?1:-1;
     list.sort(function(a,b){
@@ -15858,6 +16045,8 @@ function syncEmptyStateText(){
 }
 function render(){
   pruneTrashSelection(); /* ★R86 离开回收站时清掉回收站条目的选中,防残留污染列表批量态 */
+  syncFolderChip(); /* ★R269 筛选行「当前文件夹」胶囊 */
+  if(drawerIsDesktop()||document.body.classList.contains('drawer-open'))renderDrawer(); /* ★R269 侧栏计数/高亮跟数据走 */
   closeHeaderMore(); /* ★R113 切视图/重绘时顶栏「更多」菜单不留残影 */
   // 清理上次打开后挂在 body 上的游离更多菜单 / 分类下拉节点,避免泄漏
   // (分类下拉已改为挂到 body,需在重建列表前回收;当前 memo 的下拉由 createMemoElement 重新挂上)
@@ -17930,6 +18119,12 @@ document.addEventListener('keydown',function(e){
    顺序 = 从最上层浮层往下，逐层只关最上面那一层（一次返回只做一件事，别一次全关）。 */
 window.__onAndroidBack=function(){
   try{
+    /* -1. 文件夹操作面板 / 侧边抽屉：先关最上层 */
+    var sdm=document.getElementById('sdSheetMask');
+    if(sdm&&sdm.classList.contains('open')){closeSdSheet();return true;}
+    var fep=document.getElementById('folderEdit');
+    if(fep&&fep.classList.contains('open')){closeFolderEdit();return true;}
+    if(document.body.classList.contains('drawer-open')){closeDrawer();return true;}
     /* 0. 日历小结弹窗：先关弹窗（不保存草稿 → 等同取消） */
     var sm=document.getElementById('summaryModal');
     if(sm&&sm.classList.contains('open')){closeSummaryModal();return true;}
@@ -18079,8 +18274,9 @@ function openQCatMenu(anchor,cur){
   closeQCatMenu();
   var m=document.createElement('div');
   m.id='qCatMenu';m.className='more-menu';
-  var items='<div class="more-item'+(cur==='all'?' qcm-on':'')+'" data-cat="all">全部分类'+(cur==='all'?'<span class="qcm-check">'+QCAT_CHECK+'</span>':'')+'</div>';
-  for(var k in categories){var c=categories[k];items+='<div class="more-item'+(cur===k?' qcm-on':'')+'" data-cat="'+escapeHtml(k)+'"><span class="dot" style="background:'+c.color+'"></span>'+escapeHtml(c.label)+(cur===k?'<span class="qcm-check">'+QCAT_CHECK+'</span>':'')+'</div>';}
+  var items='<div class="more-item'+(cur==='all'?' qcm-on':'')+'" data-cat="all">全部文件夹'+(cur==='all'?'<span class="qcm-check">'+QCAT_CHECK+'</span>':'')+'</div>';
+  var _qf=catFlatOrder();
+  for(var _qi=0;_qi<_qf.length;_qi++){var k=_qf[_qi].key,c=categories[k];if(!c)continue;items+='<div class="more-item'+(cur===k?' qcm-on':'')+'" data-cat="'+escapeHtml(k)+'"><span class="dot" style="background:'+c.color+'"></span>'+escapeHtml(catLabel(k))+(cur===k?'<span class="qcm-check">'+QCAT_CHECK+'</span>':'')+'</div>';}
   m.innerHTML=items;
   document.body.appendChild(m);
   m.querySelectorAll('.more-item').forEach(function(it){
@@ -18118,7 +18314,7 @@ function _qEnsureTopbar(){
   var tb=document.createElement('div');
   tb.className='q-topbar';
   tb.innerHTML='<div class="q-cat-row" id="q-cat-row"></div>'
-    +'<button class="q-cat-more qcm-hide" id="q-cat-more" type="button" title="全部分类">'+QCMORE_ICON+'</button>'
+    +'<button class="q-cat-more qcm-hide" id="q-cat-more" type="button" title="全部文件夹">'+QCMORE_ICON+'</button>'
     +'<button class="q-done-chip" id="q-done-toggle" type="button">'+QDONE_ICON+'已完成</button>';
   quadrantViewEl.appendChild(tb);
   var row=tb.querySelector('#q-cat-row'),more=tb.querySelector('#q-cat-more'),done=tb.querySelector('#q-done-toggle');
@@ -18192,11 +18388,13 @@ function renderQuadrant(){
   /* ★R68 四象限顶部工具行：分类筛选 chips（点选即筛、再点取消）+「已完成 n」显隐切换。
      默认隐藏已完成项（与列表"完成项沉底"心智一致），计数始终含已完成，让用户知道有存量。 */
   var _qCat=localStorage.getItem('memo_q_cat')||'all';
+  if(_qCat!=='all'&&!categories[_qCat])_qCat='all'; /* ★R269 文件夹被删后回落 */
   var _qShowDone=localStorage.getItem('memo_q_showdone')==='1';
-  function _qMatch(m){return (_qCat==='all'||m.category===_qCat)&&matchSearch(m);}
+  function _qMatch(m){return catInFilter(m.category,_qCat)&&matchSearch(m);} /* ★R269 父文件夹筛选含子文件夹 */
   var _doneTotal=memos.filter(function(m){return m.done;}).filter(_qMatch).length;
   var _chips='<button class="q-cat-chip'+(_qCat==='all'?' on':'')+'" data-cat="all" type="button">全部</button>';
-  for(var _ck in categories){var _c=categories[_ck];_chips+='<button class="q-cat-chip'+(_qCat===_ck?' on':'')+'" data-cat="'+escapeHtml(_ck)+'" type="button"><span class="dot" style="background:'+_c.color+'"></span>'+escapeHtml(_c.label)+'</button>';}
+  var _qOrd=catFlatOrder();
+  for(var _ci=0;_ci<_qOrd.length;_ci++){var _ck=_qOrd[_ci].key,_c=categories[_ck];if(!_c)continue;_chips+='<button class="q-cat-chip'+(_qCat===_ck?' on':'')+'" data-cat="'+escapeHtml(_ck)+'" type="button"><span class="dot" style="background:'+_c.color+'"></span>'+escapeHtml(catLabel(_ck))+'</button>';}
   /* ★R134 顶部行是**持久节点**：这里只保证它存在 + 同步状态，不再参与下面的格子重建。
      （原实现把 topbar 拼进 html 一起 innerHTML，是 R131 闪烁的上游成因，见 _qEnsureTopbar 注释） */
   _qEnsureTopbar();
@@ -19648,6 +19846,7 @@ function importData(file,mode){
       if(data.weekStart)weekStart=data.weekStart;
       if(data.stats)stats=Object.assign({},stats,data.stats);
       if(data.bgCustom)localStorage.setItem('memo_glass_bg_custom',data.bgCustom);
+      ensureFolderData(); /* ★R269 导入后补「未分类」桶 + 清理非法 parent */
       saveData();render();
       if(typeof renderBgSwatches==='function')renderBgSwatches();
       if(typeof applyGlassBg==='function')applyGlassBg(getGlassBg());
@@ -19972,7 +20171,7 @@ function openMemoMoreMenu(anchor,id){
   el.className='more-menu open memo-more';
   el.setAttribute('data-mid',id);
   el.innerHTML=
-    '<div class="more-item" data-mact="tag">'+ICON_TAG+'标签（分类 / 紧急）</div>'+
+    '<div class="more-item" data-mact="tag">'+ICON_TAG+'标签（文件夹 / 紧急）</div>'+
     '<div class="more-item" data-mact="lock">'+ICON_LOCK+(m.locked?'解锁':'加锁')+'</div>'+
     '<div class="more-item" data-mact="savetpl">'+ICON_COPY+'存为模板</div>'+
     (inG
@@ -21000,12 +21199,13 @@ function openTagPanel(id){
   var el=document.createElement('div');
   el.className='tag-panel-mask';
   var catOpts='';
-  for(var ck in categories){var c=categories[ck];var sel=ck===m.category?' sel':'';catOpts+='<div class="tag-opt'+sel+'" data-type="cat" data-val="'+ck+'"><span class="dot" style="background:'+c.color+'"></span><span>'+escapeHtml(c.label)+'</span></div>';}
+  var _tOrder=catFlatOrder();
+  for(var _ti=0;_ti<_tOrder.length;_ti++){var ck=_tOrder[_ti].key,c=categories[ck];if(!c)continue;var sel=ck===m.category?' sel':'';catOpts+='<div class="tag-opt'+sel+'" data-type="cat" data-val="'+ck+'" style="padding-left:'+(10+_tOrder[_ti].depth*14)+'px"><span class="dot" style="background:'+c.color+'"></span><span>'+escapeHtml(catLabel(ck))+'</span></div>';}
   var qOpts='';
   for(var qi=0;qi<QUADRANTS.length;qi++){var q=QUADRANTS[qi];var qs=(q.id===m.quadrant)?' sel':'';qOpts+='<div class="tag-opt'+qs+'" data-type="q" data-val="'+q.id+'"><span class="dot" style="background:'+q.color+'"></span><span>'+escapeHtml(q.label)+'</span></div>';}
   el.innerHTML='<div class="tag-panel">'+
     '<div class="tag-panel-title">标签 · '+(escapeHtml((m.text||'').slice(0,12)))+'</div>'+
-    '<div class="tag-section-label">分类</div><div class="tag-opts">'+catOpts+'</div>'+
+    '<div class="tag-section-label">文件夹</div><div class="tag-opts">'+catOpts+'</div>'+
     '<div class="tag-section-label">紧急程度</div><div class="tag-opts">'+qOpts+'</div>'+
     '<div class="tag-panel-actions"><button type="button" class="tag-done">完成</button></div>'+
     '</div>';
@@ -21046,6 +21246,276 @@ function applyMonthScope(m){
 function confirmQuickAdd(){var text=quickAddText.value.trim();if(!text){showToast('请输入内容');return;}var q=parseInt(quickAddText.dataset.q)||0;var firstCat=createCategory();var deadline=createDeadline();var hasDate=!!(quickAddDateEl&&quickAddDateEl.value);if(hasDate)deadline=new Date(quickAddDateEl.value+'T00:00:00').toISOString();var nm=applyMonthScope({id:generateId(),text:text,quadrant:q,category:firstCat,done:false,deadline:deadline,deadlineEnd:null,timeType:'allday',repeat:'once',createdAt:Date.now(),updatedAt:Date.now()});if(hasDate){nm.scope=null;nm.scopeMonth=null;}memos.push(nm);stats.totalCreated++;bumpDaily('c',1);saveData();closeQuickAdd();render();showToast('已添加');}
 
 // ===== 分类筛选 =====
+/* ================= ★R269 侧边抽屉（文件夹） =================
+   抽屉内容全部由 renderDrawer() 重建（点/长按用 #sideDrawer 上的事件委托，不随重建失效）。
+   - 手机/平板：左上 #drawer-btn 打开，遮罩压暗主区；
+   - ≥1024 桌面：CSS 让抽屉常驻左侧（transform:none），按钮隐藏；
+   - 文件夹长按（触屏 480ms）/ 右键（桌面）：重命名 / 更换颜色 / 新建子文件夹 / 移动 / 删除。 */
+var SD_FOLDER_SVG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+var SD_CHEV_SVG='<svg class="sd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function drawerIsDesktop(){try{return window.matchMedia('(min-width:1024px)').matches;}catch(e){return false;}}
+function renderDrawer(){
+  var body=document.getElementById('sdBody');if(!body)return;
+  var st=body.scrollTop;
+  var cur=(currentCatFilter&&currentCatFilter!=='all'&&categories[currentCatFilter])?currentCatFilter:'all';
+  var h='<div class="sd-card">';
+  h+='<button class="sd-row'+(cur==='all'?' on':'')+'" type="button" data-sd="all"><span class="sd-ico" style="--fc:var(--color-primary,#6366f1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg></span><span class="sd-name">全部</span><span class="sd-count">'+memos.length+'</span>'+SD_CHEV_SVG+'</button>';
+  h+='<button class="sd-row'+(cur==='other'?' on':'')+'" type="button" data-sd="other"><span class="sd-ico" style="--fc:#64748b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.3-2.6 4"/><circle cx="12" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span><span class="sd-name">未分类</span><span class="sd-count">'+catCount('other')+'</span>'+SD_CHEV_SVG+'</button>';
+  h+='</div>';
+  h+='<div class="sd-sec"><span class="sd-sec-t">我的文件夹</span><button class="sd-add" type="button" id="sdNewFolder" title="新建文件夹" aria-label="新建文件夹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></div>';
+  var order=catFlatOrder();var hasF=false;
+  h+='<div class="sd-card" id="sdFolders">';
+  for(var i=0;i<order.length;i++){
+    var k=order[i].key;if(k==='other')continue;
+    var c=categories[k];if(!c)continue;hasF=true;
+    h+='<button class="sd-row'+(cur===k?' on':'')+'" type="button" data-sd="'+escapeHtml(k)+'" data-folder="1" style="--dep:'+order[i].depth+'"><span class="sd-ico folder" style="--fc:'+escapeHtml(c.color||'#6366f1')+'">'+SD_FOLDER_SVG+'</span><span class="sd-name">'+escapeHtml(catLabel(k))+'</span><span class="sd-count">'+catCount(k)+'</span>'+SD_CHEV_SVG+'</button>';
+  }
+  if(!hasF)h+='<div class="sd-empty">还没有文件夹，点右上角 ＋ 新建</div>';
+  h+='</div>';
+  body.innerHTML=h;body.scrollTop=st;
+}
+function openDrawer(){renderDrawer();document.body.classList.add('drawer-open');}
+function closeDrawer(){document.body.classList.remove('drawer-open');}
+function closeSdSheet(){var m=document.getElementById('sdSheetMask');if(m)m.classList.remove('open');}
+function openSdSheet(html){var m=document.getElementById('sdSheetMask'),sh=document.getElementById('sdSheet');if(!m||!sh)return;sh.innerHTML=html;m.classList.add('open');}
+function openFolderSheet(key){
+  var c=categories[key];if(!c)return;
+  var h='<div class="sd-sh-title">'+escapeHtml(catLabel(key))+'</div>';
+  h+='<button class="sd-sh-item" type="button" data-sh="rename"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>重命名</button>';
+  h+='<button class="sd-sh-item" type="button" data-sh="color"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="16" r="1.2" fill="currentColor"/></svg>更换颜色</button>';
+  h+='<button class="sd-sh-item" type="button" data-sh="sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6"/><path d="M9 14h6"/></svg>新建子文件夹</button>';
+  h+='<button class="sd-sh-item" type="button" data-sh="move"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 7l5 5-5 5"/></svg>移动</button>';
+  h+='<button class="sd-sh-item danger" type="button" data-sh="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除</button>';
+  h+='<button class="sd-sh-item cancel" type="button" data-sh="cancel">取消</button>';
+  openSdSheet(h);
+  var sh=document.getElementById('sdSheet'),items=sh.querySelectorAll('[data-sh]');
+  for(var i=0;i<items.length;i++){(function(btn){
+    btn.addEventListener('click',function(){
+      var act=btn.getAttribute('data-sh');
+      if(act==='cancel')closeSdSheet();
+      else if(act==='rename')openFolderRenameSheet(key);
+      else if(act==='color')openFolderColorSheet(key);
+      else if(act==='sub')openFolderNewSheet(key);
+      else if(act==='move')openFolderMoveSheet(key);
+      else if(act==='del')openFolderDeleteSheet(key);
+    });
+  })(items[i]);}
+}
+function openFolderRenameSheet(key){
+  var c=categories[key];if(!c)return;
+  openSdSheet('<div class="sd-sh-title">重命名文件夹</div><div class="sd-sh-row"><input class="sd-sh-input" id="sdInput" type="text" maxlength="24" value="'+escapeHtml(c.label||'')+'"><button class="sd-sh-btn primary" id="sdOk" type="button">确定</button></div>');
+  var inp=document.getElementById('sdInput'),ok=document.getElementById('sdOk');
+  if(inp){try{inp.focus();inp.select();}catch(e){}}
+  function done(){
+    var v=(inp&&inp.value||'').trim();if(!v){showToast('名称不能为空');return;}
+    categories[key].label=v;saveData();renderDrawer();render();renderFolderEdit();closeSdSheet();showToast('已重命名');
+  }
+  if(ok)ok.addEventListener('click',done);
+  if(inp)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();done();}});
+}
+function openFolderNewSheet(parentKey){
+  var p=(parentKey&&categories[parentKey])?parentKey:'';
+  var title=p?('在「'+catLabel(p)+'」中新建子文件夹'):'新建文件夹';
+  openSdSheet('<div class="sd-sh-title">'+escapeHtml(title)+'</div><div class="sd-sh-row"><input class="sd-sh-input" id="sdInput" type="text" maxlength="24" placeholder="文件夹名称"><button class="sd-sh-btn primary" id="sdOk" type="button">创建</button></div>');
+  var inp=document.getElementById('sdInput'),ok=document.getElementById('sdOk');
+  if(inp){try{inp.focus();}catch(e){}}
+  function done(){
+    var v=(inp&&inp.value||'').trim();if(!v){showToast('请输入文件夹名称');return;}
+    var nk=generateCatKey();var cnt=Object.keys(categories).length;
+    categories[nk]={label:v,color:p?categories[p].color:COLOR_OPTIONS[cnt%COLOR_OPTIONS.length],parent:p};
+    saveData();renderDrawer();render();renderFolderEdit();closeSdSheet();showToast('已新建文件夹');
+  }
+  if(ok)ok.addEventListener('click',done);
+  if(inp)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();done();}});
+}
+function openFolderColorSheet(key){
+  var c=categories[key];if(!c)return;
+  var h='<div class="sd-sh-title">更换颜色 · '+escapeHtml(catLabel(key))+'</div><div class="sd-sh-swatches">';
+  for(var i=0;i<COLOR_OPTIONS.length;i++){var col=COLOR_OPTIONS[i];h+='<span class="sd-sw'+(col===c.color?' on':'')+'" data-color="'+col+'" style="background:'+col+'"></span>';}
+  h+='</div>';
+  openSdSheet(h);
+  var ds=document.querySelectorAll('#sdSheet .sd-sw');
+  for(var j=0;j<ds.length;j++){(function(d){
+    d.addEventListener('click',function(){categories[key].color=d.getAttribute('data-color');saveData();renderDrawer();render();renderFolderEdit();closeSdSheet();});
+  })(ds[j]);}
+}
+function openFolderMoveSheet(key){
+  var c=categories[key];if(!c)return;
+  var forbid=catSubtree(key),curP=catParent(key);
+  var h='<div class="sd-sh-title">移动「'+escapeHtml(catLabel(key))+'」到…</div><div class="sd-sh-list">';
+  h+='<button class="sd-sh-item'+(curP===''?' cur':'')+'" type="button" data-mv=""><span>根目录（顶层）</span></button>';
+  var order=catFlatOrder();
+  for(var i=0;i<order.length;i++){
+    var k=order[i].key;if(k==='other')continue;if(forbid.indexOf(k)>=0)continue;
+    h+='<button class="sd-sh-item'+(curP===k?' cur':'')+'" type="button" data-mv="'+escapeHtml(k)+'" style="--dep:'+order[i].depth+'"><span>'+escapeHtml(catLabel(k))+'</span></button>';
+  }
+  h+='</div>';
+  openSdSheet(h);
+  var bs=document.querySelectorAll('#sdSheet [data-mv]');
+  for(var j=0;j<bs.length;j++){(function(b){
+    b.addEventListener('click',function(){
+      var t=b.getAttribute('data-mv');
+      if(t&&(t===key||catSubtree(key).indexOf(t)>=0))return; /* 不能移进自己/子孙 */
+      if(t)categories[key].parent=t;else categories[key].parent='';
+      saveData();renderDrawer();render();renderFolderEdit();closeSdSheet();showToast('已移动');
+    });
+  })(bs[j]);}
+}
+function openFolderDeleteSheet(key){
+  var c=categories[key];if(!c)return;
+  var sub=catSubtree(key),cnt=catCount(key),subN=sub.length-1;
+  var desc='该文件夹'+(subN?'及 '+subN+' 个子文件夹':'')+'下的 '+cnt+' 条备忘录将移到「未分类」，文件夹本身会被删除。';
+  openSdSheet('<div class="sd-sh-title">删除「'+escapeHtml(catLabel(key))+'」？</div><div class="sd-sh-desc">'+desc+'</div><div class="sd-sh-row"><button class="sd-sh-btn" id="sdDelCancel" type="button">取消</button><button class="sd-sh-btn danger" id="sdDelOk" type="button">删除</button></div>');
+  var cbtn=document.getElementById('sdDelCancel'),obtn=document.getElementById('sdDelOk');
+  if(cbtn)cbtn.addEventListener('click',closeSdSheet);
+  if(obtn)obtn.addEventListener('click',function(){
+    for(var i=0;i<sub.length;i++)delete categories[sub[i]];
+    for(var j=0;j<memos.length;j++){if(sub.indexOf(memos[j].category)>=0)memos[j].category='other';}
+    for(var d=0;d<deleted.length;d++){if(sub.indexOf(deleted[d].category)>=0)deleted[d].category='other';}
+    if(sub.indexOf(currentCatFilter)>=0)currentCatFilter='all';
+    try{var qc=localStorage.getItem('memo_q_cat');if(qc&&sub.indexOf(qc)>=0)localStorage.removeItem('memo_q_cat');}catch(e){}
+    saveData();renderDrawer();renderSettings();render();renderFolderEdit();closeSdSheet();showToast('已删除文件夹');
+  });
+}
+function syncFolderChip(){
+  var btn=document.getElementById('folder-chip');if(!btn)return;
+  var on=(currentCatFilter&&currentCatFilter!=='all'&&!!categories[currentCatFilter]);
+  if(!on&&currentCatFilter!=='all')currentCatFilter='all'; /* 指向已删/无效文件夹时自动回落「全部」 */
+  btn.classList.toggle('show',!!on);
+  if(on){var n=document.getElementById('folder-chip-name');if(n)n.textContent=catLabel(currentCatFilter);}
+}
+/* ★R269b 编辑文件夹页：renderFolderEdit 重建；✕/✓ 退出（操作实时落库）；每行 ⋯ 走同一套操作面板；≡ 手柄拖动=同级排序 */
+function renderFolderEdit(){
+  var body=document.getElementById('feBody');if(!body)return;
+  var st=body.scrollTop;
+  var chev=SD_CHEV_SVG;
+  var h='<div class="fe-card fe-ghost">'
+    +'<div class="fe-row"><span class="sd-ico" style="--fc:var(--color-primary,#6366f1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg></span><span class="fe-name">全部</span><span class="fe-count">'+memos.length+'</span>'+chev+'</div>'
+    +'<div class="fe-row"><span class="sd-ico" style="--fc:#64748b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.3-2.6 4"/><circle cx="12" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span><span class="fe-name">未分类</span><span class="fe-count">'+catCount('other')+'</span>'+chev+'</div>'
+    +'</div>';
+  h+='<div class="sd-sec"><span class="sd-sec-t">我的文件夹</span><button class="sd-add" type="button" id="feNewFolder" title="新建文件夹" aria-label="新建文件夹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11.5v6"/><path d="M9 14.5h6"/></svg></button></div>';
+  var order=catFlatOrder(),has=false;
+  h+='<div class="fe-card" id="feFolders">';
+  for(var i=0;i<order.length;i++){
+    var k=order[i].key;if(k==='other')continue;var c=categories[k];if(!c)continue;has=true;
+    h+='<div class="fe-row" data-fe-key="'+escapeHtml(k)+'" style="--dep:'+order[i].depth+'">'
+      +'<span class="sd-ico folder" style="--fc:'+escapeHtml(c.color||'#6366f1')+'">'+SD_FOLDER_SVG+'</span>'
+      +'<span class="fe-name">'+escapeHtml(catLabel(k))+'</span>'
+      +'<button class="fe-dots" type="button" data-fe-dots="'+escapeHtml(k)+'" title="更多操作" aria-label="更多操作"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>'
+      +'<span class="fe-handle" title="拖动排序" aria-label="拖动排序"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></span>'
+      +'</div>';
+  }
+  if(!has)h+='<div class="sd-empty">还没有文件夹，点右上角图标新建</div>';
+  h+='</div>';
+  body.innerHTML=h;body.scrollTop=st;
+}
+function openFolderEdit(){renderFolderEdit();var p=document.getElementById('folderEdit');if(p)p.classList.add('open');}
+function closeFolderEdit(){var p=document.getElementById('folderEdit');if(p)p.classList.remove('open');renderDrawer();}
+/* 按给定兄弟顺序回写 categories 的键序（同级排序的唯一落库方式） */
+function applyFolderOrder(sibKeys){
+  var all=Object.keys(categories),slots=[];
+  for(var i=0;i<all.length;i++){if(sibKeys.indexOf(all[i])>=0)slots.push(i);}
+  var newKeys=all.slice();
+  for(var j=0;j<slots.length;j++)newKeys[slots[j]]=sibKeys[j];
+  var nb={};
+  for(var n=0;n<newKeys.length;n++){if(categories[newKeys[n]])nb[newKeys[n]]=categories[newKeys[n]];}
+  categories=nb;
+}
+function bindFolderEdit(){
+  var page=document.getElementById('folderEdit');if(!page)return;
+  var bc=document.getElementById('fe-close'),bd=document.getElementById('fe-done');
+  if(bc)bc.addEventListener('click',closeFolderEdit);
+  if(bd)bd.addEventListener('click',closeFolderEdit);
+  page.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('#feNewFolder')){openFolderNewSheet('');return;}
+    var d=e.target.closest?e.target.closest('[data-fe-dots]'):null;
+    if(d){var k=d.getAttribute('data-fe-dots');if(k&&categories[k])openFolderSheet(k);return;}
+  });
+  var dg=null;
+  page.addEventListener('pointerdown',function(e){
+    if(e.button!==undefined&&e.button!==0)return;
+    var h=e.target.closest?e.target.closest('.fe-handle'):null;if(!h)return;
+    var row=h.closest('.fe-row');if(!row)return;
+    var key=row.getAttribute('data-fe-key');if(!key||!categories[key])return;
+    var p=catParent(key);
+    var sibs=[].slice.call(page.querySelectorAll('#feBody .fe-row[data-fe-key]')).filter(function(r){return catParent(r.getAttribute('data-fe-key'))===p;});
+    dg={key:key,row:row,sibs:sibs.map(function(r){var b=r.getBoundingClientRect();return {el:r,key:r.getAttribute('data-fe-key'),mid:b.top+b.height/2};}),startY:e.clientY,target:sibs.indexOf(row)};
+    row.classList.add('fe-drag');
+    try{h.setPointerCapture&&h.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+  });
+  page.addEventListener('pointermove',function(e){
+    if(!dg)return;
+    var dy=e.clientY-dg.startY;
+    dg.row.style.transform='translateY('+dy+'px)';
+    var h=dg.row.offsetHeight||54;
+    var cy=dg.startY+dy+h/2;
+    var idx=0;
+    for(var i=0;i<dg.sibs.length;i++){if(dg.sibs[i].el===dg.row)continue;if(cy>dg.sibs[i].mid)idx++;}
+    dg.target=idx;
+  });
+  function endDrag(save){
+    if(!dg)return;var d=dg;dg=null;
+    d.row.style.transform='';d.row.classList.remove('fe-drag');
+    if(!save)return;
+    var p=catParent(d.key),sibKeys=d.sibs.map(function(x){return x.key;});
+    var from=sibKeys.indexOf(d.key);if(from<0)return;
+    sibKeys.splice(from,1);
+    sibKeys.splice(Math.max(0,Math.min(d.target,sibKeys.length)),0,d.key);
+    var changed=false;var orig=d.sibs.map(function(x){return x.key;});
+    for(var i=0;i<orig.length;i++){if(orig[i]!==sibKeys[i]){changed=true;break;}}
+    if(!changed)return;
+    applyFolderOrder(sibKeys);saveData();renderFolderEdit();renderDrawer();render();
+  }
+  page.addEventListener('pointerup',function(){endDrag(true);});
+  page.addEventListener('pointercancel',function(){endDrag(false);});
+}
+function bindDrawer(){
+  var seg=document.getElementById('sideDrawer');if(!seg)return;
+  var lpTimer=0,lpRow=null,lpX=0,lpY=0,lpUntil=0;
+  function clearLp(){if(lpTimer){clearTimeout(lpTimer);lpTimer=0;}if(lpRow&&lpRow.classList)lpRow.classList.remove('pressing');lpRow=null;}
+  seg.addEventListener('pointerdown',function(e){
+    if(e.button!==undefined&&e.button!==0)return;
+    var row=e.target.closest?e.target.closest('.sd-row[data-folder]'):null;
+    if(!row)return;
+    if(lpTimer)clearTimeout(lpTimer);
+    lpRow=row;lpX=e.clientX;lpY=e.clientY;
+    row.classList.add('pressing');
+    lpTimer=setTimeout(function(){
+      lpTimer=0;lpUntil=Date.now()+900;
+      if(lpRow)lpRow.classList.remove('pressing');
+      var k=row.getAttribute('data-sd');
+      if(k&&categories[k])openFolderSheet(k);
+    },480);
+  });
+  seg.addEventListener('pointermove',function(e){
+    if(!lpTimer)return;
+    if(Math.abs(e.clientX-lpX)>8||Math.abs(e.clientY-lpY)>8)clearLp();
+  });
+  seg.addEventListener('pointerup',function(){if(lpTimer)clearTimeout(lpTimer);lpTimer=0;if(lpRow)lpRow.classList.remove('pressing');});
+  seg.addEventListener('pointercancel',function(){clearLp();});
+  seg.addEventListener('contextmenu',function(e){
+    var row=e.target.closest?e.target.closest('.sd-row[data-folder]'):null;if(!row)return;
+    e.preventDefault();clearLp();
+    var k=row.getAttribute('data-sd');if(k&&categories[k])openFolderSheet(k);
+  });
+  seg.addEventListener('click',function(e){
+    if(Date.now()<lpUntil){lpUntil=0;return;} /* 长按后松手的合成 click 不触发选择 */
+    var add=e.target.closest?e.target.closest('#sdNewFolder'):null;
+    if(add){openFolderNewSheet('');return;}
+    var b=e.target.closest?e.target.closest('.sd-row'):null;
+    if(!b)return;
+    var k=b.getAttribute('data-sd');
+    if(k==='all')currentCatFilter='all';
+    else if(k==='other')currentCatFilter='other';
+    else if(k&&categories[k])currentCatFilter=k;
+    else return;
+    closeDrawer();
+    if(currentView!=='list'){try{setView('list');}catch(_){render();}}
+    else render();
+  });
+  window.addEventListener('resize',function(){if(drawerIsDesktop())renderDrawer();});
+}
 function renderCategoryFilter(){
   var dropdown=document.getElementById('cat-filter-dropdown');
   var label=document.getElementById('cat-filter-label');
@@ -22062,16 +22532,16 @@ function renderStats(){
   html+='<div class="stat-row"><span>当前已完成</span><span class="v">'+done+'</span></div>';
   html+='<div class="stat-row"><span>回收站</span><span class="v">'+deleted.length+'</span></div>';
   html+='</div>';
-  // 按分类完成率
-  var catKeys=Object.keys(categories);
+  // 按文件夹完成率（★R269 分类→文件夹；父文件夹含子文件夹）
+  var catKeys=catFlatOrder();
   if(catKeys.length){
-    html+='<div class="stat-card"><div class="stat-card-title">按标签完成率</div>';
+    html+='<div class="stat-card"><div class="stat-card-title">按文件夹完成率</div>';
     for(var ci=0;ci<catKeys.length;ci++){
-      var ck=catKeys[ci],c=categories[ck];
+      var ck=catKeys[ci].key,c=categories[ck];if(!c)continue;
       var cTotal=0,cDone=0;
-      for(var cm=0;cm<memos.length;cm++){if(memos[cm].category===ck){cTotal++;if(memos[cm].done)cDone++;}}
+      for(var cm=0;cm<memos.length;cm++){if(catInFilter(memos[cm].category,ck)){cTotal++;if(memos[cm].done)cDone++;}}
       var cpct=cTotal?Math.round(cDone/cTotal*100):0;
-      html+='<div class="stat-row"><div class="row-left"><span class="dot" style="background:'+(c.color||'#6b7280')+'"></span><span>'+escapeHtml(c.label||ck)+'</span></div><span class="v">'+cDone+'/'+cTotal+'</span></div>';
+      html+='<div class="stat-row"><div class="row-left"><span class="dot" style="background:'+(c.color||'#6b7280')+'"></span><span>'+escapeHtml(catLabel(ck))+'</span></div><span class="v">'+cDone+'/'+cTotal+'</span></div>';
       html+='<div class="stat-bar mini"><i style="width:'+cpct+'%;background:'+(c.color||'#6b7280')+'"></i></div>';
     }
     html+='</div>';
@@ -22788,18 +23258,25 @@ function renderSettings(){
   renderTplManage(); /* ★R210 模板管理列表（数据管理区内） */
   var container=document.getElementById('category-settings');
   var html='';
-  var keys=Object.keys(categories);
-  for(var i=0;i<keys.length;i++){
-    var key=keys[i];
-    var cat=categories[key];
-    var single=keys.length<=1;
-    var isLast=keys.length<=1;
-    html+='<div class="setting-row cat-row" data-key="'+key+'">';
-    html+='<span class="color-dot cat-color-btn" style="background:'+cat.color+'" data-key="'+key+'" title="点击更换颜色"></span>';
-    html+='<input type="text" class="cat-input" value="'+escapeHtml(cat.label)+'" data-key="'+key+'">';
-    html+='<button class="move-btn up" data-key="'+key+'" data-dir="-1" title="上移" aria-label="上移"'+((single||i===0)?' disabled':'')+'>&#9650;</button>';
-    html+='<button class="move-btn down" data-key="'+key+'" data-dir="1" title="下移" aria-label="下移"'+((single||i===keys.length-1)?' disabled':'')+'>&#9660;</button>';
-    html+='<button class="del-btn" data-key="'+key+'"'+(isLast?' disabled':'')+'>&#10005;</button>';
+  /* ★R269 分类→文件夹：按树前序显示（缩进表示层级）；「未分类」(other) 固定不可改名/删除 */
+  var _fOrder=catFlatOrder();
+  for(var i=0;i<_fOrder.length;i++){
+    var key=_fOrder[i].key,depth=_fOrder[i].depth;
+    var cat=categories[key];if(!cat)continue;
+    var isOther=(key==='other');
+    var _p=catParent(key);
+    var sibs=_p?catChildren(_p):catRoots();
+    var pos=sibs.indexOf(key);
+    var canUp=!isOther&&sibs.length>1&&pos>0;
+    var canDown=!isOther&&sibs.length>1&&pos>=0&&pos<sibs.length-1;
+    html+='<div class="setting-row cat-row" data-key="'+escapeHtml(key)+'">';
+    html+='<span class="color-dot cat-color-btn" style="background:'+cat.color+'" data-key="'+escapeHtml(key)+'" title="点击更换颜色"></span>';
+    if(depth>0)html+='<span style="width:'+(depth*12)+'px;flex:none;height:1px;"></span>';
+    if(isOther)html+='<input type="text" class="cat-input" value="'+escapeHtml(catLabel(key))+'" data-key="'+key+'" readonly title="未分类不可改名">';
+    else html+='<input type="text" class="cat-input" value="'+escapeHtml(cat.label)+'" data-key="'+escapeHtml(key)+'">';
+    html+='<button class="move-btn up" data-key="'+escapeHtml(key)+'" data-dir="-1" title="上移" aria-label="上移"'+(canUp?'':' disabled')+'>&#9650;</button>';
+    html+='<button class="move-btn down" data-key="'+escapeHtml(key)+'" data-dir="1" title="下移" aria-label="下移"'+(canDown?'':' disabled')+'>&#9660;</button>';
+    html+='<button class="del-btn" data-key="'+escapeHtml(key)+'"'+(isOther?' disabled title="未分类不可删除"':'')+'>&#10005;</button>';
     html+='</div>';
   }
   container.innerHTML=html;
@@ -22808,8 +23285,9 @@ function renderSettings(){
     (function(inp){
       inp.addEventListener('change',function(){
         var key=inp.getAttribute('data-key');
+        if(key==='other'){inp.value='未分类';return;}
         categories[key].label=inp.value.trim()||categories[key].label;
-        saveData();render();
+        saveData();render();renderDrawer();
       });
     })(inputs[j]);
   }
@@ -22829,23 +23307,21 @@ function renderSettings(){
     (function(btn){
       btn.addEventListener('click',function(){
         var key=btn.getAttribute('data-key');
-        var ks=Object.keys(categories);
-        if(ks.length<=1){showToast('至少保留一个分类');return;}
-        // 计算目标收容分类：非 other→other；other→首个剩余分类
-        var ks2=ks.filter(function(k){return k!==key;});
-        var tgtKey=(key==='other'&&ks2.length)?ks2[0]:'other';
-        var tgtLabel=(categories[tgtKey]||{}).label||'其他';
+        if(key==='other'){showToast('「未分类」不可删除');return;}
+        if(!categories[key])return;
+        var sub=catSubtree(key),subN=sub.length-1,cnt=catCount(key);
         showConfirm(btn,{
-          title:'删除标签 "'+categories[key].label+'"？',
-          desc:'该标签下的备忘录将移动到「'+tgtLabel+'」，标签本身将被移除。',
+          title:'删除文件夹 "'+catLabel(key)+'"？',
+          desc:'该文件夹'+(subN?'及 '+subN+' 个子文件夹':'')+'下的 '+cnt+' 条备忘录将移动到「未分类」，文件夹本身会被移除。',
           danger:true, okText:'删除',
           onOk:function(){
-            var otherKey='other';
-            if(key==='other'){for(var kk in categories){if(kk!==key){otherKey=kk;break;}}}
-            for(var mi=0;mi<memos.length;mi++){if(memos[mi].category===key)memos[mi].category=otherKey;}
-            delete categories[key];
+            for(var si=0;si<sub.length;si++)delete categories[sub[si]];
+            for(var mi=0;mi<memos.length;mi++){if(sub.indexOf(memos[mi].category)>=0)memos[mi].category='other';}
+            for(var di=0;di<deleted.length;di++){if(sub.indexOf(deleted[di].category)>=0)deleted[di].category='other';}
+            if(sub.indexOf(currentCatFilter)>=0)currentCatFilter='all';
+            try{var qc=localStorage.getItem('memo_q_cat');if(qc&&sub.indexOf(qc)>=0)localStorage.removeItem('memo_q_cat');}catch(e){}
             saveData();renderSettings();render();
-            showToast('已删除标签');
+            showToast('已删除文件夹');
           }
         });
       });
@@ -22870,18 +23346,15 @@ function renderSettings(){
 }
 // ===== 标签排序：上移/下移(通过重建对象调整键序,Object.keys 按插入序遍历即显示顺序) =====
 function moveCategory(key,dir){
-  var keys=Object.keys(categories);
-  var idx=keys.indexOf(key);
-  if(idx<0)return;
-  var nidx=idx+dir;
-  if(nidx<0||nidx>=keys.length)return;
-  var order=keys.slice();
-  order.splice(idx,1);
-  order.splice(nidx,0,key);
-  var nb={};
-  for(var i=0;i<order.length;i++)nb[order[i]]=categories[order[i]];
-  categories=nb;
-  saveData();renderSettings();render();
+  /* ★R269 文件夹树：上移/下移只在同级的兄弟之间交换（改的是 categories 的键序，不动数据） */
+  if(!categories[key]||key==='other')return;
+  var p=catParent(key);
+  var sibs=p?catChildren(p):catRoots();
+  var idx=sibs.indexOf(key);if(idx<0)return;
+  var nidx=idx+dir;if(nidx<0||nidx>=sibs.length)return;
+  var t=sibs[idx];sibs[idx]=sibs[nidx];sibs[nidx]=t;
+  applyFolderOrder(sibs);
+  saveData();renderSettings();render();renderFolderEdit();renderDrawer();
 }
 // ===== 密码管理（设置面板）=====
 function renderPasswordMgmt(){
@@ -23461,9 +23934,9 @@ function bindEvents(){
   })();
   document.getElementById('add-cat-btn').addEventListener('click',function(){
     var newKey=generateCatKey();
-    categories[newKey]={label:'新标签',color:'#3b82f6'};
-    saveData();renderSettings();render();
-    showToast('已添加标签');
+    categories[newKey]={label:'新文件夹',color:COLOR_OPTIONS[Object.keys(categories).length%COLOR_OPTIONS.length],parent:''};
+    saveData();renderSettings();render();renderDrawer();
+    showToast('已添加文件夹');
   });
   /* ★R132 空状态占位区创建：**留在当前 tab**，不再一律跳回「备忘录」。
      旧实现 `if(currentView!=='list')currentView='list'` —— 在「今日 / 月」tab 里点这个大虚线框，
@@ -23536,13 +24009,18 @@ function bindEvents(){
   // ===== 搜索栏：按钮触发展开 / 收起（逻辑见顶层 syncSearchToggle/toggleSearch） =====
   var _st=document.getElementById('search-toggle');
   if(_st)_st.addEventListener('click',function(e){e.stopPropagation();toggleSearch();});
-  /* ★R266 顶栏左上「多选」：进入/退出批量模式（与长按手势、底栏「取消」同一套状态） */
-  var _mb=document.getElementById('multi-btn');
-  if(_mb)_mb.addEventListener('click',function(e){
-    e.stopPropagation();
-    if(document.body.classList.contains('batch-on')){try{cancelBatch();}catch(_){}}
-    else if(window.toggleBatchMode){window.toggleBatchMode();}
-  });
+  /* ★R269 顶栏左上＝侧栏按钮（文件夹抽屉）；多选改由长按条目进入、底栏「取消」退出 */
+  var _drb=document.getElementById('drawer-btn');
+  if(_drb)_drb.addEventListener('click',function(e){e.stopPropagation();openDrawer();});
+  var _drm=document.getElementById('drawerMask');
+  if(_drm)_drm.addEventListener('click',closeDrawer);
+  /* ★R269b 抽屉头部笔按钮＝「编辑文件夹」入口（进入文件夹编辑页：排序 / ⋯ 操作） */
+  var _sde=document.getElementById('sd-edit-folders');
+  if(_sde)_sde.addEventListener('click',function(e){e.stopPropagation();openFolderEdit();});
+  bindFolderEdit();
+  var _sdsm=document.getElementById('sdSheetMask');
+  if(_sdsm)_sdsm.addEventListener('click',function(e){if(e.target===_sdsm)closeSdSheet();});
+  bindDrawer();
   if(searchInput){
     searchInput.addEventListener('blur',function(){
       setTimeout(function(){
@@ -23713,10 +24191,11 @@ function bindEvents(){
   /* ★R267 顶栏状态胶囊也支持按住拖动切换（与底栏导航/日历切换条同一套手势） */
   bindSegDrag(document.getElementById('statusSeg'),'.filter-chip');
 
-  // 分类筛选下拉 —— 用统一组件
-  bindCustomSelect('cat-filter-select','cat-filter-dropdown',function(val,opt){
-    currentCatFilter=val;
-    document.getElementById('cat-filter-label').textContent=opt.querySelector('span:last-child').textContent;
+  /* ★R269 分类下拉已删除（改为侧边栏文件夹）；筛选行的「当前文件夹」胶囊点了清除筛选 */
+  var _fchip=document.getElementById('folder-chip');
+  if(_fchip)_fchip.addEventListener('click',function(e){
+    e.stopPropagation();
+    currentCatFilter='all';
     render();
   });
 
