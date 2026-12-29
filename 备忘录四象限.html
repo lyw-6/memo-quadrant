@@ -277,7 +277,11 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
      顶栏高 62→54 收紧顶部留白；胶囊内 chip 30 + 上下内距 2×2 + 1px 边×2 = 36，与圆钮完全同高。
      原 34/40（≤400 时）与 32/40（≤380 时）让胶囊比圆钮高出一圈，已全部废除。
      尺寸定 36 而非 38：38+gap8 实测 412 溢出 5px、360 溢出 6px；36+gap8+seg 内距 2 才在 3 档全为 0。 */
-  .container .header{position:relative;height:54px;margin-bottom:10px;gap:8px;padding:0;}
+  /* ★R265 顶栏只剩「状态胶囊（绝对居中）+ ⋯」：搜索钮挪到左下 FAB 行、省略视图/设置进 ⋯ 菜单。
+     · 状态胶囊改绝对居中（原来靠 margin auto 居中，少了左侧按钮后会自动偏左半个按钮）。
+     · 已选态改用与底栏同一对 token（--nav-pill-bg + 主色字，未选 500/选中 600 一档差），不再灰底黑字。
+     · 行高 54→50、与第二行间距 19→11（header 内部上下 7 + margin 4）。 */
+  .container .header{position:relative;height:50px;margin-bottom:4px;gap:8px;padding:0;}
   .container .header .header-actions{display:contents;}
   .container .header .header-actions .btn-icon,
   .container .header .header-actions .more-wrap-h{
@@ -285,25 +289,24 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
     background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);
     color:var(--text);display:flex;align-items:center;justify-content:center;}
   .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
-  .container .header #search-toggle,.container .header #compact-toggle{order:1;}
+  .container .header .header-actions .more-wrap-h{margin-left:auto;order:4;}
   .container .header .status-seg{
-    order:2;flex:0 0 auto;margin:0 auto;min-width:0;justify-content:center;
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);order:2;
+    flex:0 0 auto;margin:0;min-width:0;max-width:calc(100% - 92px);justify-content:center;
     background:var(--card-bg);border:1px solid var(--border);border-radius:999px;
     padding:2px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
   .container .header .status-seg .filter-chip{
-    flex:0 0 auto;height:30px;padding:0 8px;font-size:12px;font-weight:600;
+    flex:0 0 auto;height:30px;padding:0 8px;font-size:12px;font-weight:500;
     color:var(--text-secondary);background:transparent;border:none;box-shadow:none;
     border-radius:999px;justify-content:center;}
   .container .header .status-seg .filter-chip.active{
-    background:color-mix(in srgb,var(--text) 9%,var(--card-bg));color:var(--text);font-weight:700;}
+    background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
   .container .header .status-seg .filter-chip .count{font-size:11px;margin-left:0;opacity:.65;}
   .container .header .top-view-title{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
     min-width:120px;padding:0 24px;height:36px;line-height:36px;text-align:center;
     font-size:16px;background:var(--card-bg);border:1px solid var(--border);
     border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
-  .container .header .header-actions .more-wrap-h,
-  .container .header #settings-btn{order:4;}
   body.batch-on .container .header .status-seg{display:none;}
   body.batch-on .container .header #app-sub{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -336,6 +339,45 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
   .container .header .header-actions .btn-icon svg{width:15px;height:15px;}
   .container .header .status-seg .filter-chip{height:26px;padding:0 4px;font-size:10px;}
 }
+/* ================= ★R265 顶栏精简 / 搜索左下 / 设置独立页 / 下拉胶囊 ================= */
+/* ① 顶栏只剩「状态胶囊(居中) + ⋯」：省略视图钮隐藏（逻辑仍在，JS 写 style.display='' 时落回本规则的 none） */
+#compact-toggle{display:none;}
+/* ② 搜索钮：固定左下，与 + 同一行（同 bottom 表达式、同直径 48、左右边距镜像 14） */
+#search-toggle{position:fixed;left:14px;bottom:calc(var(--nab,0px) + 96px + env(safe-area-inset-bottom));z-index:43;
+  width:48px;height:48px;flex:0 0 48px;border-radius:50%;border:none;background:var(--card-bg);
+  box-shadow:0 4px 14px rgba(0,0,0,.09),0 1px 2px rgba(0,0,0,.05);color:var(--text);
+  display:flex;align-items:center;justify-content:center;}
+#search-toggle svg{width:22px;height:22px;}
+#search-toggle.active{background:var(--color-primary,#6366f1);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--color-primary,#6366f1) 42%,transparent);}
+[data-theme="glass"] #search-toggle{background:linear-gradient(180deg,var(--glass-tint-2) 0%,rgba(255,255,255,calc(var(--glass-alpha)*1.05)) 100%);color:var(--color-primary,#6366f1);border:1px solid rgba(255,255,255,0.5);backdrop-filter:blur(calc(var(--glass-blur)*1.05)) saturate(var(--glass-sat));-webkit-backdrop-filter:blur(calc(var(--glass-blur)*1.05)) saturate(var(--glass-sat));box-shadow:0 8px 26px rgba(31,38,135,0.16),inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--glass-edge-bot);}
+[data-theme="glass"] #search-toggle.active{background:var(--color-primary);color:#fff;border-color:var(--color-primary);}
+@media (max-width:560px){
+  #search-toggle{bottom:calc(var(--nab,0px) + 110px + env(safe-area-inset-bottom));}
+  body.fs-editing #search-toggle,.kb-edit #search-toggle,body.line-editing #search-toggle,body.batch-on #search-toggle{display:none!important;}
+  /* ③ 筛选行两个下拉：16px 圆角面板 + 999 胶囊选项，与顶栏同一套语言；选中态同 --nav-pill-bg + 主色。
+     ⚠ 打开时 JS 会把下拉搬到 document.body 并 position:fixed（祖先 backdrop-filter 会劫持包含块），
+     所以不能写 `#filterBar .select-dropdown`（已不在 filterBar 里）→ 直接按 id 命中。 */
+  #cat-filter-dropdown,#sort-filter-dropdown{padding:6px;border-color:transparent;border-radius:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:2px;}
+  #cat-filter-dropdown .select-option,#sort-filter-dropdown .select-option{height:34px;padding:0 12px;border-radius:999px;font-size:13px;}
+  #cat-filter-dropdown .select-option.selected,#sort-filter-dropdown .select-option.selected{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
+  #cat-filter-dropdown .select-option:hover,#sort-filter-dropdown .select-option:hover{background:var(--hover-bg);}
+}
+/* ④ 设置 = 独立全屏子页（盖住顶栏/底栏/FAB，独立滚动，从右滑入） */
+#settings-panel{position:fixed;inset:0;z-index:200;margin:0;border:none;border-radius:0;background:var(--bg);box-shadow:none;
+  padding:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+#settings-panel.open{display:block;animation:setSlideIn .28s cubic-bezier(.22,.61,.36,1) both;}
+@keyframes setSlideIn{from{transform:translateX(100%);}to{transform:none;}}
+body.settings-open{overflow:hidden;}
+.set-head{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:38px 1fr 38px;align-items:center;
+  padding:calc(var(--sat,env(safe-area-inset-top,0px)) + 8px) 12px 8px;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);}
+.set-back{width:38px;height:38px;border:none;border-radius:50%;background:var(--card-bg);color:var(--text);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.08);}
+.set-back svg{width:20px;height:20px;}
+.set-title{font-size:16px;font-weight:600;color:var(--text);text-align:center;}
+.set-body{max-width:640px;margin:0 auto;padding:4px 12px calc(28px + env(safe-area-inset-bottom));}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:nowrap;}
 .header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--text);flex-shrink:0;cursor:pointer;}
 .header h1:hover{opacity:.85;}
@@ -2731,11 +2773,11 @@ body.bloom-on .toast{opacity:0;transform:translateX(-50%) translateY(80px);point
 .loop-icon svg{width:13px;height:13px;}
 /* ★R263 日历视图：顶部形态切换（年/月/周/日）+ 年历/周视图/日视图 + 小结卡片预览 + 小结弹窗 */
 .calendar-view{padding:4px 0;}
-.cal-mode-seg{display:flex;align-items:center;gap:2px;width:fit-content;margin:0 auto 10px;padding:3px;
+.cal-mode-seg{display:flex;align-items:center;gap:2px;width:fit-content;margin:8px auto 6px;padding:3px;
   background:var(--card-bg);border:1px solid var(--border);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);}
-.cal-mode-btn{border:none;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:600;
+.cal-mode-btn{border:none;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:500;
   padding:0 16px;height:30px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
-.cal-mode-btn.active{background:color-mix(in srgb,var(--text) 9%,var(--card-bg));color:var(--text);font-weight:700;}
+.cal-mode-btn.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;} /* ★R265 与底栏/顶栏同一对选中 token */
 .cal-title-text{font-size:15px;font-weight:600;color:var(--text);}
 .cal-year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
 @media (min-width:561px){.cal-year-grid{grid-template-columns:repeat(4,1fr);}}
@@ -3950,6 +3992,9 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
     <div class="more-wrap-h">
       <button class="btn-icon" id="more-btn" title="更多" aria-label="更多" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       <div class="header-more" id="headerMore" role="menu">
+        <!-- ★R265 顶栏精简：设置钮从顶栏并入本菜单（原 #settings-btn 整颗搬下来，id 不变）；省略视图也从顶栏并入 -->
+        <button class="hm-item" type="button" id="settings-btn" title="设置" aria-label="设置" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>设置</span></button>
+        <button class="hm-item" type="button" id="compact-menu-item" title="省略视图（一行两个）" role="menuitem"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="4" y="4" width="6.5" height="6.5" rx="1.3"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.3"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.3"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.3"/></svg><span>省略视图</span><span class="hm-tail" id="hmCompactTail"></span></button>
         <button class="hm-item" type="button" id="trash-btn-top" title="回收站" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg><span>回收站</span><span class="hm-tail" id="hmTrashTail"></span></button>
         <button class="hm-item" type="button" id="stats-btn-top" title="统计" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="11" width="3" height="9"/><rect x="11" y="6" width="3" height="14"/><rect x="16" y="14" width="3" height="6"/></svg><span>统计</span><span class="hm-tail" id="hmStatsTail"></span></button>
         <div class="hm-row" role="group" aria-label="主题">
@@ -3965,7 +4010,7 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
         </div>
       </div>
     </div>
-    <button class="btn-icon" id="settings-btn" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <!-- ★R265 设置钮已搬进 ⋯ 菜单（#headerMore 内 id 不变），顶栏不再有齿轮 -->
     <div class="hist-actions" id="histActions" data-page-node-id="c7tdEhBecJOOvrCfs58NNa">
         <button class="btn-icon" id="undo-btn" title="撤销 (Ctrl+Z)" aria-label="撤销" data-page-node-id="p00f4IQjKY0vhNHHrx8lHS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="AWtQaAUuc3AdsiJpnSszRl"><path d="M9 14 4 9l5-5" data-page-node-id="RDcojS7SXZZLp1HuMuqD1J"/><path d="M4 9h11a5 5 0 0 1 0 10h-1" data-page-node-id="NGCAMHlW2Ub4MUAcBKNRLi"/></svg></button>
         <button class="btn-icon" id="redo-btn" title="重做 (Ctrl+Y)" aria-label="重做" data-page-node-id="RJd3dqEQ3njthQjNIRctC2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="7BxB6B2X3N1v6con2AsFRY"><path d="m15 14 5-5-5-5" data-page-node-id="pEZYTBTGwvvlFL7H3G6Z0D"/><path d="M20 9H9a5 5 0 0 0 0 10h1" data-page-node-id="TaCFssXoUi0qqq7HXiD38C"/></svg></button>
@@ -3982,6 +4027,12 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
   </div>
 
   <div class="settings-panel" id="settings-panel" data-page-node-id="HwYWmO3BLPC2ZXsS7XXkdD">
+    <!-- ★R265 设置=独立全屏子页：自带返回条，盖住顶栏/底栏/FAB（CSS 见 R265 块） -->
+    <div class="set-head">
+      <button class="set-back" id="settings-back" type="button" aria-label="返回" title="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="set-title">设置</div>
+    </div>
+    <div class="set-body">
     <div class="settings-section collapsed" id="bg-section" data-page-node-id="yxKXQisjhL3aPNBVesF0M6">
       <div class="sec-head" data-sec="bg" data-page-node-id="Ts2Fnavd6H29g12i1DdAZc"><span data-page-node-id="EBD6KqpsKNelW4pAs05iDa">背景</span><span class="sec-toggle" data-page-node-id="XNOMxPA0zy6IddvRszB3rO">▾</span></div>
       <div class="sec-body" data-page-node-id="gck5NOnAmmxL42EOEciCeL">
@@ -4078,6 +4129,7 @@ mark.hl{background:color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparen
     <div class="settings-section collapsed" id="pw-section" data-page-node-id="zp41VwaknHQ5gxJZYLal72">
       <div class="sec-head" data-sec="pw" data-page-node-id="4ZWlCaPHBODk85B8qxsS5O"><span data-page-node-id="jnSGvHB0gWUzvlFewHJEup">密码管理</span><span class="sec-toggle" data-page-node-id="mD37LUFZGWAwV2bHFPgH91">▾</span></div>
       <div class="sec-body" id="pw-mgmt-body" data-page-node-id="xkDHkHexAVXYB5WfKdJsWO"></div>
+    </div>
     </div>
   </div>
 <div class="filter-bar" id="filterBar" data-page-node-id="BamQeRHT74XgFE27BIe6Zb">
@@ -21107,10 +21159,13 @@ function calDayHtml(){
   return html;
 }
 function renderCalModeView(){
-  var html=calModeSegHtml();
-  if(calMode==='year')html+=calYearHtml();
-  else if(calMode==='week')html+=calWeekHtml();
-  else html+=calDayHtml();
+  /* ★R265 年/月/周/日 切换条改到「标题行下方」（与月视图一致）：插在各自 .cal-head 的收尾 </div> 之后 */
+  var html='';
+  if(calMode==='year')html=calYearHtml();
+  else if(calMode==='week')html=calWeekHtml();
+  else html=calDayHtml();
+  var _hk=html.indexOf('</div>');
+  if(_hk>=0)html=html.slice(0,_hk+6)+calModeSegHtml()+html.slice(_hk+6);
   calendarViewEl.innerHTML=html;
   _calSig='';
   bindCalModeSeg();
@@ -21227,13 +21282,14 @@ function renderCalendar(dir){
   }
   closeYmPicker(); /* ★R138: 重画会重建浮层 DOM，先把 document 上的关闭监听摘掉，避免残留 */
   syncCalTodayBtn(); /* ★R55:已在今天则不显示「今」按钮 */
-  var html=calModeSegHtml();
+  var html='';
   /* ★R138 浮层的包含块必须是 .cal-head(标题所在行)：浮层是绝对定位元素，
      而绝对定位元素在 flex 容器里不参与 flex 布局，放进去零副作用。
      若仍留在 .cal-month-grid 之后（= .cal-head 的兄弟），就会去找更外层祖先当包含块
      → 实测浮层落到距标题按钮 798px 处，还把文档滚动高度撑高 125px。 */
   html+='<div class="cal-head"><button class="cal-nav-btn" id="cal-prev2">‹</button><button class="cal-title-btn" id="cal-title-btn">'+year+'年'+(month+1)+'月 ▾</button><button class="cal-nav-btn" id="cal-next2">›</button>'
     +YMPICKER_HTML+'</div>';
+  html+=calModeSegHtml(); /* ★R265 形态切换条从页面最顶挪到标题行下、星期行上（用户画的红框位置） */
   /* ★R170.5 三页并排：上/当/下 三个月放进 .cal-slide-inner，拖动时整体平移 → 两侧邻月渐显 */
   html+='<div class="cal-slide-wrap"><div class="cal-slide-inner" id="calSlideInner">';
   /* 先算当前月的行数，交给两侧 ghost 补齐高度（三个 page 等高，wrap 才不会被最高的那个撑高） */
@@ -22433,7 +22489,8 @@ function moveView(v,dir){
   saveData();renderBottomNav();renderViewPrefs();
 }
 function closeSettings(){
-  if(settingsPanel)settingsPanel.classList.remove('open');document.getElementById('settings-btn').classList.remove('active');
+  if(settingsPanel)settingsPanel.classList.remove('open');
+  var sb=document.getElementById('settings-btn');if(sb)sb.classList.remove('active');
 }
 
 // ===== 关闭所有下拉菜单 =====
@@ -22489,6 +22546,8 @@ function syncHeaderMoreCounts(){
   if(t)t.textContent=deleted.length?String(deleted.length):'';
   var s=document.getElementById('hmStatsTail');
   if(s)s.textContent=memos.length?(memos.length+' 条'):'';
+  var cm=document.getElementById('hmCompactTail'); /* ★R265 省略视图进菜单：行尾显示开启态 */
+  if(cm)cm.textContent=(typeof compactMode!=='undefined'&&compactMode)?'已开启':'';
 }
 /* ★R219 顶栏「更多」里曾补一份与 FAB 长按菜单相同的四项动作（起因：长按是没有视觉线索的手势，
    用户"忘了长按 + 会弹菜单"）。★R220b 已**整体撤掉**（用户："把…更多里的菜单还原回原来的样子"）：
@@ -22792,23 +22851,27 @@ function bindEvents(){
     for(var _ti=0;_ti<_opts.length;_ti++){(function(b){b.addEventListener('click',function(e){e.stopPropagation();setTheme(b.getAttribute('data-theme'));closeHeaderMore();});})(_opts[_ti]);}
     syncThemeMenuActive((function(){try{return localStorage.getItem(THEME_KEY)||'light';}catch(e){return 'light';}})()); /* ★R207 auto 时高亮"跟随系统"按钮而非解析值 */
   }
+  /* ★R265 设置页 = 独立全屏子页：入口在 ⋯ 菜单（#settings-btn 已搬进 #headerMore），点开先收菜单 */
   document.getElementById('settings-btn').addEventListener('click',function(e){
     e.stopPropagation();
-    var wasOpen=settingsPanel.classList.contains('open');
-    settingsPanel.classList.toggle('open');document.getElementById('settings-btn').classList.toggle('active',settingsPanel.classList.contains('open'));
-    if(settingsPanel.classList.contains('open')){
-      // 互斥：开设置时如果当前在 trash/stats/calendar 临时视图，回到 list（避免「两个页面同时开」叠加）
-      if(currentView==='trash'||currentView==='stats'||currentView==='calendar')setView('list');
-      renderSettings();
-      window.scrollTo(0,0); /* ★R84 隐藏列表后面板独立成页,防止滚动位置残留导致看不到面板 */
-    }else if(!wasOpen){
-      // 保持不变
-    }
+    if(settingsPanel.classList.contains('open')){closeSettings();return;}
+    closeHeaderMore();
+    settingsPanel.classList.add('open');this.classList.add('active');
+    // 互斥：开设置时如果当前在 trash/stats/calendar 临时视图，回到 list（避免「两个页面同时开」叠加）
+    if(currentView==='trash'||currentView==='stats'||currentView==='calendar')setView('list');
+    renderSettings();
   });
-  // 点击设置面板以外的区域自动收起
+  var _setBackBtn=document.getElementById('settings-back');
+  if(_setBackBtn)_setBackBtn.addEventListener('click',function(e){e.stopPropagation();closeSettings();});
+  var _cmMenuItem=document.getElementById('compact-menu-item');
+  if(_cmMenuItem)_cmMenuItem.addEventListener('click',function(e){
+    e.stopPropagation();var cp=document.getElementById('compact-toggle');if(cp)cp.click();closeHeaderMore();
+  });
+  // 点击设置面板以外的区域自动收起（★R265 起面板全屏覆盖全屏，点哪都在面板内，此逻辑只作兜底）
   document.addEventListener('click',function(e){
     if(!settingsPanel)return;
     if(!settingsPanel.classList.contains('open'))return;
+    if(document.body.classList.contains('settings-open'))return;
     if(settingsPanel.contains(e.target))return;
     if(e.target.closest&&e.target.closest('#settings-btn'))return;
     if(e.target.closest&&e.target.closest('#cat-color-pop'))return; /* ★R85 调色弹层挂 body,不算"面板外点击" */
