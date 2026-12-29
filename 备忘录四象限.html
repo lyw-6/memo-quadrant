@@ -4094,6 +4094,10 @@ body.search-on #search-toggle,body.search-on #fabAdd{display:none!important;}
 .q-cat-chip.on{background:var(--nav-pill-bg);border-color:transparent;color:var(--color-primary,#6366f1);font-weight:600;}
 .q-done-chip{border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text-secondary);font-weight:500;padding:4px 10px;}
 .q-done-chip.on{background:var(--nav-pill-bg);border-color:transparent;color:var(--color-primary,#6366f1);font-weight:600;}
+/* ★R274 四象限搜索入口放进顶行「已完成」右侧（替代原左下角悬浮圆钮，不再压住左下象限格） */
+.q-s-btn{flex:none;width:26px;height:26px;border-radius:50%;border:none;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .15s,color .15s;}
+.q-s-btn svg{width:15px;height:15px;display:block;pointer-events:none;}
+.q-s-btn.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);}
 .quadrant-cell{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;box-shadow:none;padding:9px;}
 .quadrant-cell[data-q="0"],.quadrant-cell[data-q="1"],.quadrant-cell[data-q="2"],.quadrant-cell[data-q="3"]{background:var(--card-bg);}
 .quadrant-cell .cell-label{background:transparent!important;color:var(--text);padding:0 2px;display:inline-flex;align-items:center;gap:5px;
@@ -13395,14 +13399,45 @@ function syncSearchToggle(){
   var st=document.getElementById('search-toggle'); if(st)st.classList.toggle('active',open);
   var stq=document.getElementById('search-toggle-q'); if(stq)stq.classList.toggle('active',open);
 }
+/* ★R274 搜索条贴住输入法顶边（与 _kbSyncBar 同源）：fixed bottom 锚在布局视口底部，
+   resizes-visual / 平移模式下键盘只压缩 visualViewport 而不压 innerHeight → 搜索条被盖在键盘下。
+   用 untransBottom（扣除上次平移量）求目标位移 ty，使搜索条底边落在 vv.offsetTop+vv.height-8（键盘上方 8px）；
+   键盘弹起期临时关 transform 过渡防每帧重启滞后，收起即清 inline transform/transition。 */
+var _searchKbBase=0, _searchKbBound=false, _searchKbLastTy=0;
+function _searchKbSync(){
+  var bar=document.getElementById('searchBar'); if(!bar)return;
+  var vv=window.visualViewport, innerH=window.innerHeight||0;
+  if(!bar.classList.contains('active')||!vv){ bar.style.transform=''; bar.style.transition=''; _searchKbLastTy=0; return; }
+  var up=vv.height<innerH-100||vv.height<((_searchKbBase||innerH)-100);
+  if(!up&&vv.height>=innerH-2)_searchKbBase=innerH;
+  if(!up){ bar.style.transform=''; bar.style.transition=''; _searchKbLastTy=0; return; }
+  bar.style.transition='none';
+  var r=bar.getBoundingClientRect();
+  var ty=(vv.offsetTop+vv.height-8)-(r.bottom-_searchKbLastTy);
+  _searchKbLastTy=ty;
+  bar.style.transform=Math.abs(ty)>0.5?('translateY('+ty.toFixed(1)+'px)'):'';
+}
+function _searchKbBind(){
+  if(_searchKbBound)return; _searchKbBound=true;
+  _searchKbSync();
+  if(window.visualViewport){try{visualViewport.addEventListener('resize',_searchKbSync);visualViewport.addEventListener('scroll',_searchKbSync);}catch(_){}}
+  window.addEventListener('resize',_searchKbSync);
+}
 function toggleSearch(force){
   var bar=document.getElementById('searchBar'); if(!bar)return;
+  _searchKbBind();
   var open=(force!==undefined)?force:!bar.classList.contains('active');
   searchOpen=open;
   bar.classList.toggle('active',open);
   document.body.classList.toggle('search-on',open); /* ★R266 搜索条占据底栏位：隐藏底栏/FAB/左下搜索钮 */
-  if(open){ setTimeout(function(){var i=document.getElementById('searchInput'); if(i)i.focus();},140); }
+  if(open){
+    bar.style.transform='';bar.style.transition='';_searchKbLastTy=0;_searchKbSync();
+    setTimeout(function(){var i=document.getElementById('searchInput'); if(i)i.focus(); _searchKbSync();},140);
+    /* 输入法升起动画期间（不同 ROM 200~550ms 不等）多补几帧贴边，vv resize 事件稀疏的机型也能跟上 */
+    [300,480,700].forEach(function(ms){setTimeout(function(){if(bar.classList.contains('active'))_searchKbSync();},ms);});
+  }
   else {
+    _searchKbSync();
     var i=document.getElementById('searchInput'); if(i)i.blur();
     /* ★R266 关闭搜索 = 清空关键字（否则列表仍被过滤而搜索条已消失） */
     if(currentSearch){currentSearch='';if(i)i.value='';bar.classList.remove('has-text');try{render();}catch(_){}}
@@ -16081,14 +16116,16 @@ function render(){
      省略视图只作用于列表视图；搜索在 列表/今日/本月/四象限 可用（renderQuadrant 走 matchSearch）。
      全屏(q-fs)下整个 .header 被隐藏，两者同样不可见 —— 与 R110 之前的行为一致。 */
   var _ctBtn=document.getElementById('compact-toggle'); if(_ctBtn)_ctBtn.style.display=listViews?'':'none';
-  var _stBtn=document.getElementById('search-toggle'); if(_stBtn)_stBtn.style.display=(listViews||currentView==='quadrant')?'':'none';
+  var _stBtn=document.getElementById('search-toggle'); if(_stBtn)_stBtn.style.display=listViews?'':'none'; /* ★R274 四象限搜索入口移进 .q-topbar 内联钮，左下悬浮钮只留列表视图 */
   var searchBar=document.getElementById('searchBar');
   if(searchBar){
     var _searchable=(listViews||currentView==='quadrant');
     if(!_searchable && searchOpen)searchOpen=false; // 离开可搜索视图则收起
     var _showSearch=(searchOpen||!!currentSearch)&&_searchable;
     searchBar.classList.toggle('active',_showSearch);
+    document.body.classList.toggle('search-on',_showSearch); /* ★R274 切走搜索视图同步摘掉 search-on（原只摘 active 不摘 body 类 → 底栏被永久隐藏） */
   }
+  _searchKbSync();
   syncSearchToggle();
   var abEl=document.getElementById('add-btn'); if(abEl)abEl.style.display=(listViews&&list.length>0&&!batchEnabled)?'':'none';
   /* ★R69 底部批量/复制/清空栏已移除,仅保留 #add-btn 流内按钮 */
@@ -18323,7 +18360,8 @@ function _qEnsureTopbar(){
   tb.className='q-topbar';
   tb.innerHTML='<div class="q-cat-row" id="q-cat-row"></div>'
     +'<button class="q-cat-more qcm-hide" id="q-cat-more" type="button" title="全部文件夹">'+QCMORE_ICON+'</button>'
-    +'<button class="q-done-chip" id="q-done-toggle" type="button">'+QDONE_ICON+'已完成</button>';
+    +'<button class="q-done-chip" id="q-done-toggle" type="button">'+QDONE_ICON+'已完成</button>'
+    +'<button class="q-s-btn" id="search-toggle-q" type="button" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>';
   quadrantViewEl.appendChild(tb);
   var row=tb.querySelector('#q-cat-row'),more=tb.querySelector('#q-cat-more'),done=tb.querySelector('#q-done-toggle');
   /* ★R71 分类条溢出：按滚动位置切渐隐 + 「…」菜单入口 + 桌面滚轮横滑（挂一次即持久） */
@@ -18362,6 +18400,9 @@ function _qEnsureTopbar(){
     localStorage.setItem('memo_q_showdone',cur?'0':'1');render();
   });
   if(more)more.addEventListener('click',function(e){e.stopPropagation();openQCatMenu(more,localStorage.getItem('memo_q_cat')||'all');});
+  /* ★R274 搜索钮是常驻持久节点，监听只在 _qEnsureTopbar 建一次（原先写在 renderQuadrant 里会每 render 叠一次监听 → 点一次触发多次 toggle 开合互抵） */
+  var qs=tb.querySelector('#search-toggle-q');
+  if(qs)qs.addEventListener('click',function(e){e.stopPropagation();toggleSearch();});
 }
 /* ★R134 每次 render 只同步顶部行的"状态"：chips 选中态 / 「已完成 n」计数 / 溢出渐隐。
    分类集合、名称或颜色变了才重建 chips（节点不动＝不打断用户当前的横滑位置）。 */
@@ -18427,7 +18468,6 @@ function renderQuadrant(){
   quadrantViewEl.insertAdjacentHTML('beforeend',html);
   /* ★R134 顶部行的「已完成 n」计数变了，同步一次溢出渐隐（分类集合没变时不会重建 chips） */
   if(_qRowFadeFn)_qRowFadeFn();
-  var _stq=document.getElementById('search-toggle-q'); if(_stq)_stq.addEventListener('click',function(e){e.stopPropagation();toggleSearch();});
   syncSearchToggle();
   if(fsQuadrant>=0){var _fc=quadrantViewEl.querySelector('.quadrant-cell[data-q="'+fsQuadrant+'"]');if(_fc){_fc.classList.add('fs-active');document.body.classList.add('q-fs');}}
   var adds=quadrantViewEl.querySelectorAll('.cell-add');
