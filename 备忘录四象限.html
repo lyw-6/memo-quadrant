@@ -249,9 +249,18 @@ body.top-toolbar-off .container{padding-top:calc(var(--sat,env(safe-area-inset-t
 body.batch-on #app-sub{display:inline;margin-left:6px;margin-right:auto;font-size:12px;font-weight:600;color:var(--color-primary,#6366f1);white-space:nowrap;}
 body.batch-on .status-seg{margin-right:0;gap:3px;}
 body.batch-on .status-seg .filter-chip{padding:2px 6px;}
-#filterBar{background:transparent;border-color:transparent;box-shadow:none;padding-top:0;padding-bottom:0;padding-left:0;padding-right:0;margin-bottom:8px;}
+#filterBar{background:transparent;border-color:transparent;box-shadow:none;padding-top:0;padding-bottom:0;padding-left:0;padding-right:0;margin-bottom:8px;border-left-width:0;border-right-width:0;} /* ★R264 透明边左右宽度归 0：下拉胶囊左缘与上方圆钮/aligned 到同一条 x=8（原来差 1px 透明边框） */
 #filterBar .filter-divider{display:none;}
+/* ★R264 分类/排序下拉改「悬浮胶囊」：原 6px 直角方块 + 1px 灰边 + 无影，和上排 999 圆钮/胶囊是两个时代；
+   现统一 999 圆角、34 高、透明边（占 1px 位置但不画线）、同款浅投影，与顶栏同一套设计语言。ID 特异性压过末尾手机块里的 height/padding。 */
 #filterBar .select-trigger{background:var(--card-bg);height:30px;}
+/* ★R264 手机端分类/排序下拉改「悬浮胶囊」：原 6px 直角方块 + 1px 灰边 + 无影，和上排 999 圆钮/胶囊是两个时代；
+   现统一 999 圆角、34 高、透明边（占 1px 位置但不画线）、同款浅投影，与顶栏同一套设计语言。
+   两个下拉之间 gap 2→8（999 圆角挨着会粘成一片）。ID 特异性压过末尾手机块里的 height/padding；桌面保持 30 小方块不动。 */
+@media (max-width:560px){
+  #filterBar{gap:8px;}
+  #filterBar .select-trigger{height:34px;padding:0 11px;border-color:transparent;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);font-size:12px;color:var(--text);}
+}
 /* ★★R262 手机端顶部改「悬浮胶囊 + 两侧圆形按钮」（参考图：白圆按钮 + 中间白胶囊分段 + 选中灰内胶囊）。
    只作用于 ≤560px；桌面沿用 R261 平铺口径。DOM 归属与 R112③ 的 4 个 .header-actions 图标均不变，
    靠 display:contents + order 让按钮参与顶栏 flex 排序。 */
@@ -264,21 +273,25 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
   #toast{bottom:calc(174px + env(safe-area-inset-bottom));}
   #undo-toast,#drag-ungroup{bottom:calc(138px + env(safe-area-inset-bottom));}
 
-  .container .header{position:relative;height:62px;margin-bottom:10px;gap:6px;padding:0 2px;}
+  /* ★R264 顶栏一体化（用户"改了顶部工具栏后不协调"）：圆钮与状态胶囊同高 36、圆钮间隙 4→8、
+     顶栏高 62→54 收紧顶部留白；胶囊内 chip 30 + 上下内距 2×2 + 1px 边×2 = 36，与圆钮完全同高。
+     原 34/40（≤400 时）与 32/40（≤380 时）让胶囊比圆钮高出一圈，已全部废除。
+     尺寸定 36 而非 38：38+gap8 实测 412 溢出 5px、360 溢出 6px；36+gap8+seg 内距 2 才在 3 档全为 0。 */
+  .container .header{position:relative;height:54px;margin-bottom:10px;gap:8px;padding:0;}
   .container .header .header-actions{display:contents;}
   .container .header .header-actions .btn-icon,
   .container .header .header-actions .more-wrap-h{
-    width:38px;height:38px;flex:0 0 38px;border-radius:50%;border:none;
+    width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:none;
     background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);
     color:var(--text);display:flex;align-items:center;justify-content:center;}
-  .container .header .header-actions .btn-icon svg{width:18px;height:18px;}
+  .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
   .container .header #search-toggle,.container .header #compact-toggle{order:1;}
   .container .header .status-seg{
     order:2;flex:0 0 auto;margin:0 auto;min-width:0;justify-content:center;
     background:var(--card-bg);border:1px solid var(--border);border-radius:999px;
-    padding:4px;gap:2px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
+    padding:2px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
   .container .header .status-seg .filter-chip{
-    flex:0 0 auto;height:32px;padding:0 10px;font-size:13px;font-weight:600;
+    flex:0 0 auto;height:30px;padding:0 8px;font-size:12px;font-weight:600;
     color:var(--text-secondary);background:transparent;border:none;box-shadow:none;
     border-radius:999px;justify-content:center;}
   .container .header .status-seg .filter-chip.active{
@@ -286,7 +299,7 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
   .container .header .status-seg .filter-chip .count{font-size:11px;margin-left:0;opacity:.65;}
   .container .header .top-view-title{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    min-width:120px;padding:0 24px;height:42px;line-height:42px;text-align:center;
+    min-width:120px;padding:0 24px;height:36px;line-height:36px;text-align:center;
     font-size:16px;background:var(--card-bg);border:1px solid var(--border);
     border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
   .container .header .header-actions .more-wrap-h,
@@ -294,37 +307,34 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
   body.batch-on .container .header .status-seg{display:none;}
   body.batch-on .container .header #app-sub{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    min-width:140px;padding:0 24px;height:42px;line-height:42px;text-align:center;
+    min-width:140px;padding:0 24px;height:36px;line-height:36px;text-align:center;
     font-size:15px;font-weight:700;border-radius:999px;
     background:color-mix(in srgb,var(--color-primary,#6366f1) 12%,var(--card-bg));
     border:1px solid color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparent);
     box-shadow:0 6px 20px rgba(0,0,0,.07);}
 }
-@media (min-width:400px) and (max-width:560px){
-  .container .header{height:64px;gap:6px;}
-  .container .header .header-actions .btn-icon,
-  .container .header .header-actions .more-wrap-h{width:40px;height:40px;flex-basis:40px;}
-  .container .header .header-actions .btn-icon svg{width:19px;height:19px;}
-  .container .header .status-seg{padding:4px;gap:2px;}
-  .container .header .status-seg .filter-chip{height:34px;padding:0 8px;font-size:13px;}
-  .container .header .status-seg .filter-chip .count{font-size:11px;}
-  .container .header .top-view-title,
-  body.batch-on .container .header #app-sub{height:44px;line-height:44px;}
-}
 @media (max-width:400px){
-  .container .header{gap:4px;padding:0;}
-  .container .header .header-actions .btn-icon,
-  .container .header .header-actions .more-wrap-h{width:34px;height:34px;flex-basis:34px;}
-  .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
-  .container .header .status-seg .filter-chip{height:30px;padding:0 8px;font-size:12px;font-weight:600;}
+  /* ★R264 原「400~560 放大到 40/44」档已整块删除：同一套 38 通吃，滑块与胶囊不再分两种尺寸。
+     ≤400 只保留内距与字号收口，圆钮尺寸不再往回缩（原先 34/32 会让胶囊比圆钮高出 6~8px） */
+  .container .header{padding:0;}
+  .container .header .status-seg .filter-chip{padding:0 7px;font-size:12px;}
   .container .header .status-seg .filter-chip .count{font-size:10px;}
 }
 @media (max-width:380px){
+  /* ★R264 360 档收口：圆钮与胶囊同步降到 34（chip 28 + 内距 2×2 + 边 2 = 34，仍等高）——3 位计数(250 条)才放得下 */
   .container .header .header-actions .btn-icon,
-  .container .header .header-actions .more-wrap-h{width:32px;height:32px;flex-basis:32px;}
+  .container .header .header-actions .more-wrap-h{width:34px;height:34px;flex:0 0 34px;}
   .container .header .header-actions .btn-icon svg{width:16px;height:16px;}
-  .container .header .status-seg .filter-chip{height:30px;padding:0 6px;font-size:11px;font-weight:600;}
+  .container .header .status-seg .filter-chip{height:28px;padding:0 5px;font-size:11px;}
   .container .header .status-seg .filter-chip .count{font-size:9px;}
+}
+@media (max-width:340px){
+  /* ★R264 极窄兜底（<360）：不图好看只求不溢出——圆钮/胶囊同步 32 仍等高 */
+  .container .header{gap:4px;}
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{width:32px;height:32px;flex:0 0 32px;}
+  .container .header .header-actions .btn-icon svg{width:15px;height:15px;}
+  .container .header .status-seg .filter-chip{height:26px;padding:0 4px;font-size:10px;}
 }
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:nowrap;}
 .header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--text);flex-shrink:0;cursor:pointer;}
