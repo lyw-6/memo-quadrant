@@ -1544,13 +1544,15 @@ body:not(.batch-off) .memo-item.expanded .memo-content{box-shadow:none;backgroun
    改 +6px：标签族的【可见底色盒】左缘与正文文字左缘严格同一像素（实测 327→333）。
    ⚠️紧凑视图有自己的对齐体系（复选框 padding-left:9px，见 509 行块）→ 在该块内归零。 */
 .memo-body .memo-after{margin-left:6px;}
-.cat-dropdown{position:fixed;min-width:80px;max-width:50vw;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-popup);z-index:10000;overflow:visible;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity .12s ease,transform .12s ease;/* 只过渡透明度/缩放,不过渡 top/left 定位(否则打开时从旧位置滑入=“从外面进来”效果) */}
+/* ★R271 卡片分类下拉对齐 R265⑥ 筛选下拉语言（全宽度原位替换旧 6px/11px 规则）：
+   16px 圆角面板 + 999 胶囊选项 34 高 + --nav-pill-bg 选中胶囊；保留文件夹彩点原色；
+   hover 写在 selected 之前，避免悬停盖掉选中底色；下拉挂到 body（.select-dropdown 已设 display 相关，fixed 脱离文档流）。 */
+.cat-dropdown{position:fixed;min-width:136px;max-width:min(72vw,260px);background:var(--card-bg);border:1px solid transparent;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:10000;overflow:visible;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity .12s ease,transform .12s ease;/* 只过渡透明度/缩放,不过渡 top/left 定位 */}
 .cat-dropdown.open{opacity:1;transform:scale(1);pointer-events:auto;}
-.cat-dropdown .select-option{padding:3px 8px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:background .15s;color:var(--text);white-space:nowrap;}
-.cat-dropdown .select-option:hover{background:var(--hover-bg);}
-.cat-dropdown .select-option.selected{background:var(--hover-bg);font-weight:500;}
-/* 下拉挂到 body 后不在 .cat-select-wrap 内,尺寸选择器必须挂 .cat-dropdown 才能匹配 */
-.cat-dropdown .select-option .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.cat-dropdown .select-option{height:34px;flex:none;padding:0 12px;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s,color .15s;color:var(--text);white-space:nowrap;border-radius:999px;}
+.cat-dropdown .select-option:hover{background:color-mix(in srgb,var(--text) 7%,transparent);}
+.cat-dropdown .select-option.selected{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
+.cat-dropdown .select-option .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
 .cat-trigger{background:transparent;border:none;font-family:inherit;font-weight:500;padding:0 6px;height:22px;line-height:22px;font-size:var(--text-xs);border-radius:var(--radius-xs);cursor:pointer;display:inline-flex;align-items:center;gap:2px;}
 .cat-trigger:hover{opacity:.8;}
 .cat-trigger svg{width:9px;height:9px;opacity:.6;pointer-events:none;transition:transform .15s ease;}
@@ -4279,6 +4281,19 @@ body.drawer-open{overflow:hidden;}
 #folder-chip svg{width:14px;height:14px;flex:none;}
 #folder-chip .fc-x{font-size:12px;font-weight:500;opacity:.75;margin-left:1px;flex:none;}
 #folder-chip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* ★R270 日历/四象限「仅两侧圆钮」顶栏行：全宽度统一 50 高、左右各一颗圆钮贴边（与列表顶栏同位，切视图零跳动） */
+body.view-calendar .container .header,body.view-quadrant .container .header{height:50px;min-height:50px;margin-bottom:4px;gap:8px;padding:0;align-items:center;}
+body.view-calendar .container .header .status-seg,body.view-quadrant .container .header .status-seg{display:none!important;}
+@media (max-width:1023px){
+  body.view-calendar .container .header .top-view-title,body.view-quadrant .container .header .top-view-title{display:none!important;}
+}
+@media (min-width:1024px){
+  body.view-calendar .container .header .top-view-title,body.view-quadrant .container .header .top-view-title{
+    display:block;position:static;transform:none;min-width:0;padding:0;height:auto;line-height:1.2;text-align:left;
+    font-size:18px;font-weight:700;background:none;border:0;box-shadow:none;border-radius:0;margin-right:auto;}
+}
+body.view-calendar .container .header .header-actions,body.view-quadrant .container .header .header-actions{margin-left:auto;}
+body.view-calendar .container .header .more-wrap-h,body.view-quadrant .container .header .more-wrap-h{margin-left:auto;}
 /* 顶栏左上：侧栏按钮（与 ⋯ 圆钮同款、镜像） */
 #drawer-btn{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:none;background:var(--card-bg);
   box-shadow:0 4px 14px rgba(0,0,0,.08);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;}
@@ -14192,9 +14207,10 @@ function getDateMemos(date,span){
 function _syncTopSlot(){
   var listViews=(currentView==='list'||currentView==='today'||currentView==='month');
   var mobileBatch=(window.innerWidth<=560 && document.body.classList.contains('batch-on'));
+  var bareBar=(currentView==='calendar'||currentView==='quadrant'); /* ★R270 只留两侧圆钮，中央不放标题（日历下方已有 2026/12 大标题） */
   var ss=document.getElementById('statusSeg'),vt=document.getElementById('viewTitle');
   if(ss)ss.style.display=(listViews&&!mobileBatch)?'flex':'none';
-  if(vt)vt.style.display=(!listViews&&!mobileBatch)?'block':'none';
+  if(vt)vt.style.display=(bareBar?window.innerWidth>=1024:(!listViews&&!mobileBatch))?'block':'none';
 }
 function updateTitle(){
   var tb=document.getElementById('trash-btn-top');
@@ -16058,10 +16074,10 @@ function render(){
     document.body.classList.toggle('batch-off',!batchEnabled);document.body.classList.toggle('batch-on',batchEnabled);var _tb=document.getElementById('tool-batch');if(_tb)_tb.classList.toggle('active',batchEnabled);
     document.body.classList.toggle('view-quadrant',currentView==='quadrant'); /* ★R56:四象限页格子撑满视口 */
     document.body.classList.toggle('view-calendar',currentView==='calendar'); /* ★R57:日历页隐藏悬浮+ */
-    /* ★R263 顶栏工具栏只在备忘录类视图显示（列表/今日/本月）；四象限/日历/回收站/统计隐去整条顶栏：
-       ① 这些视图不依赖状态筛选/搜索/省略视图；② 顺带去掉四象限页无意义的「四象限」标题；
-       ③ 把顶部空间让给日历/四象限内容。底栏仍可随时切回备忘录。 */
-    document.body.classList.toggle('top-toolbar-off',!(currentView==='list'||currentView==='today'||currentView==='month'));
+    /* ★R270 日历/四象限恢复顶栏行（只放左抽屉钮 + 右⋯，不放中间视图名标题）：
+       R263 把整条顶栏隐藏后，手机上这两页顶部空出一条白带，且打不开文件夹抽屉、设置/回收站/统计菜单；
+       保留顶栏行后五个主视图切换时左上抽屉钮与右上⋯位置完全不动。回收站/统计二级页仍隐藏整条顶栏。 */
+    document.body.classList.toggle('top-toolbar-off',currentView==='trash'||currentView==='stats');
   updateTitle();
   updateStatusTabs();
   var filterBar=document.getElementById('filterBar');
@@ -16182,8 +16198,11 @@ function createMemoElement(memo,index,groupId){
   // 注意：不要在这里写内联 border-radius，尺寸/圆角统一由 .memo-expand,.cat-trigger,.quadrant-tag 规则控制
   html+='<button class="cat-trigger" type="button" style="background:'+cat.color+'22;color:'+cat.color+';border:none;"><span>'+cat.label+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
   html+='<div class="select-dropdown cat-dropdown">';
-  var ck=Object.keys(categories);
-  for(var ci=0;ci<ck.length;ci++){var key=ck[ci];var c=categories[key];var sel=key===memo.category?' selected':'';html+='<div class="select-option'+sel+'" data-value="'+key+'"><span class="dot" style="background:'+c.color+'"></span><span>'+c.label+'</span></div>';}
+  /* ★R271 按文件夹树层级排序（父子相邻）+ 子文件夹缩进；「未分类」固定置顶便于快速清空归类 */
+  var _fo=(typeof catFlatOrder==='function')?catFlatOrder():Object.keys(categories).map(function(k){return{key:k,depth:0};});
+  var _ord=[];for(var _fi=0;_fi<_fo.length;_fi++){if(_fo[_fi].key==='other'||!categories[_fo[_fi].key])continue;_ord.push(_fo[_fi]);}
+  if(categories.other)_ord.unshift({key:'other',depth:0});
+  for(var ci=0;ci<_ord.length;ci++){var key=_ord[ci].key;var c=categories[key];var sel=key===memo.category?' selected':'';var _pl=12+Math.min(3,_ord[ci].depth||0)*14;html+='<div class="select-option'+sel+'" data-value="'+key+'" style="padding-left:'+_pl+'px"><span class="dot" style="background:'+c.color+'"></span><span>'+escapeHtml(c.label)+'</span></div>';}
   html+='</div></div>';
   var nextQ=(memo.quadrant+1)%4;
   html+='<button class="quadrant-tag" type="button" style="background:'+q.color+'22;color:'+q.color+';border:none;" data-id="'+memo.id+'" data-next="'+nextQ+'"><span>'+q.label+'</span></button>';
@@ -16365,17 +16384,20 @@ function createMemoElement(memo,index,groupId){
     // 抬高当前卡片,使绝对定位的下拉不被后续卡片(同级 z-index)覆盖
     var items=memoListEl.querySelectorAll('.memo-item');for(var zi=0;zi<items.length;zi++){items[zi].style.zIndex='';}
     div.style.zIndex='9990';
-    var rect=catTrigger.getBoundingClientRect();var vh=window.innerHeight;var mh=120;var above=rect.top;var below=vh-rect.bottom;
+    var rect=catTrigger.getBoundingClientRect();var vh=window.innerHeight;var vw=window.innerWidth;
     catDropdown.style.position='fixed';
-    catDropdown.style.top='';catDropdown.style.bottom='';catDropdown.style.transformOrigin='';
-    if(above<mh && below>above){catDropdown.style.top=(rect.bottom+4)+'px';catDropdown.style.bottom='auto';catDropdown.style.transformOrigin='top left';}
-    else{catDropdown.style.bottom=(vh-rect.top+4)+'px';catDropdown.style.top='auto';catDropdown.style.transformOrigin='bottom left';}
-    catDropdown.style.left='';
-    catDropdown.style.right='';
-    // 左右边界矫正
-    var dw=rect.width; var vw=window.innerWidth; var left=rect.left; var want=Math.max(dw,90);
-    if(left+want>vw-8) left=Math.max(8, vw-8-want);
+    catDropdown.style.top='0px';catDropdown.style.bottom='auto';catDropdown.style.left='0px';catDropdown.style.right='auto';
+    /* ★R271 选项变 34 胶囊后菜单更高：按真实 offsetWidth/Height 量尺寸决定上下翻转，再整体钳制在视口内（不再写死 mh=120） */
+    var dh=catDropdown.offsetHeight||160, dw=catDropdown.offsetWidth||Math.max(rect.width,136);
+    var above=rect.top, below=vh-rect.bottom, CGAP=6;
+    var belowMode=(above<dh+CGAP+12&&below>above);
+    var topY=belowMode?(rect.bottom+CGAP):(rect.top-CGAP-dh);
+    topY=Math.max(8,Math.min(topY,vh-dh-8));
+    var left=rect.left;
+    if(left+dw>vw-8) left=Math.max(8,vw-8-dw);
     if(left<8) left=8;
+    catDropdown.style.top=topY+'px';
+    catDropdown.style.transformOrigin=belowMode?'top left':'bottom left';
     catDropdown.style.left=left+'px';
     // 按 live 分类同步下拉选中态(避免从左滑「标签」面板改分类后,这里仍显示旧选中)
     var _opts=catDropdown.querySelectorAll('.select-option');
@@ -21801,7 +21823,7 @@ function fitCalGrid(){
      看着像"没画完"。--cal-pt 只加在 .cal-head 的上边距上，不影响日历自身的几何计算（avail 以容器顶为准）。
      ⚠️上留白**必须封顶**（36px）：完全居中会在工具栏与月份标题之间挖出一个 130px+ 的空洞，
      反而像渲染出错；真正吃掉空间的是把格子从正方形放宽到 1.3 倍高（见上面的 _fill）。 */
-  calendarViewEl.style.setProperty('--cal-pt',Math.max(0,Math.min(36,Math.round((avail-gridH-labH)/2)))+'px');
+  calendarViewEl.style.setProperty('--cal-pt',Math.max(0,Math.min(8,Math.round((avail-gridH-labH)/2)))+'px'); /* ★R270 封顶 36→8：顶栏行已恢复，不再人为压一块顶部空白 */
   /* ⚠️这里**不能**用「量 document.scrollHeight 超了就缩」的收敛校正：那会让 cellH 依赖
      页面上其它元素（6 行月 / 小结面板 / 浮层）→ 同一个月在不同时刻算出不同尺寸，
      R138「打开年月浮层零布局推挤」的保证会被打破（实测 grid 高 470.6 → 481）。
