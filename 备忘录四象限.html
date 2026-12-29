@@ -290,6 +290,8 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
     color:var(--text);display:flex;align-items:center;justify-content:center;}
   .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
   .container .header .header-actions .more-wrap-h{margin-left:auto;order:4;}
+  /* ★R267 状态胶囊保持「内容宽 + 绝对居中」不变宽（用户："这里不用变宽，我的意思是同样可以长按拖动切换"）；
+     position:absolute 自身就是 .seg-ind 的包含块 → 拖动指示条能定位在胶囊内。 */
   .container .header .status-seg{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);order:2;
     flex:0 0 auto;margin:0;min-width:0;max-width:calc(100% - 92px);justify-content:center;
@@ -2773,10 +2775,10 @@ body.bloom-on .toast{opacity:0;transform:translateX(-50%) translateY(80px);point
 .loop-icon svg{width:13px;height:13px;}
 /* ★R263 日历视图：顶部形态切换（年/月/周/日）+ 年历/周视图/日视图 + 小结卡片预览 + 小结弹窗 */
 .calendar-view{padding:4px 0;}
-.cal-mode-seg{display:flex;align-items:center;gap:2px;width:fit-content;margin:8px auto 6px;padding:3px;
+.cal-mode-seg{display:flex;align-items:center;gap:2px;width:100%;box-sizing:border-box;margin:8px 0 6px;padding:3px;
   background:var(--card-bg);border:1px solid var(--border);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);}
-.cal-mode-btn{border:none;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:500;
-  padding:0 16px;height:30px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
+.cal-mode-btn{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:500;
+  padding:0;height:30px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
 .cal-mode-btn.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;} /* ★R265 与底栏/顶栏同一对选中 token */
 .cal-title-text{font-size:15px;font-weight:600;color:var(--text);}
 .cal-year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
@@ -3993,11 +3995,15 @@ body.search-on #search-toggle,body.search-on #fabAdd{display:none!important;}
 [data-theme="glass"] #searchBar .search-input,[data-theme="glass"] #searchClose{
   background:rgba(255,255,255,0.94);border-color:rgba(255,255,255,0.62);
   backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);}
-/* ② 省略视图：回到筛选行「自定义」右侧（与下拉同款 999 胶囊；开启 = 全站选中 token） */
-#filterBar .compact-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+/* ② 省略视图：回到筛选行「自定义」右侧（与下拉同款 999 胶囊；开启 = 全站选中 token）
+      ★R267 补 font-family:inherit：它是 <button>，而 .select-trigger 那套只对 <div> 生效 →
+      button 不继承页面字体，浏览器给 Arial + line-height:normal，中文字形/字宽跟旁边两个下拉不一样
+      （用户："这里看起来怪怪的"）。同时加 2×2 网格图标：它是开关不是下拉（没箭头），图标把语义说清。 */
+#filterBar .compact-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-family:inherit;}
+#filterBar .compact-pill svg{width:14px;height:14px;flex:none;}
 #filterBar .compact-pill.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;border-color:transparent;box-shadow:none;}
 @media (max-width:560px){
-  #filterBar .compact-pill{height:34px;padding:0 10px;border-color:transparent;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);font-size:12px;color:var(--text);}
+  #filterBar .compact-pill{height:34px;padding:0 11px;border-color:transparent;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);font-size:12px;color:var(--text);}
   #filterBar .compact-pill.active{box-shadow:0 4px 14px rgba(0,0,0,.06);}
 }
 /* ③ 顶栏左上「多选」圆钮（手机与顶栏圆钮同款；桌面同 btn-icon） */
@@ -4126,6 +4132,32 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
 [data-theme="dark"] .quadrant-cell .cell-item:hover, [data-theme="glass"] .quadrant-cell .cell-item:hover{background:var(--card-bg);border:1px solid var(--border);}
 [data-theme="dark"] .quadrant-cell .cell-item.pinned, [data-theme="glass"] .quadrant-cell .cell-item.pinned,
 [data-theme="dark"] .quadrant-cell .cell-item.pinned:hover, [data-theme="glass"] .quadrant-cell .cell-item.pinned:hover{background:color-mix(in srgb,#f59e0b 14%,var(--card-bg));border-color:rgba(245,158,11,.5);}
+/* ================= ★R267 星期行底色带 + 分段胶囊「按住拖动切换」（对齐底栏手势） ================= */
+/* ① 星期行底色：网格第一行就是 7 个 .cal-day-label。底带用绝对定位伪元素画（不参与网格流，不挤格子），
+   标签抬到 z1 压在带子上面。带高钉死 21px（= 标签 3+15+3），标签同时写死 height，两者同源不会错位。
+   颜色走 --hover-bg：四个主题自动跟随，深色/玻璃下就是一层淡淡的白雾。 */
+.cal-month-grid,.cal-ghost{position:relative;}
+.cal-day-label{position:relative;z-index:1;height:21px;box-sizing:border-box;}
+.cal-month-grid::before,.cal-ghost::before{content:'';position:absolute;left:0;right:0;top:0;height:21px;border-radius:9px;
+  background:var(--hover-bg);pointer-events:none;z-index:0;}
+/* ② 分段拖动：指示条 .seg-ind 由 JS 跟随手指（常态 opacity 0），拖动期用 .seg-drag 摘掉原生 active 底色，
+   改由「指示条 + 手指下方项 .seg-hot 变主色字」来表达选中。桌面平铺的状态胶囊选中是主色实底，指示条同色。 */
+.seg-ind{position:absolute;left:0;top:0;border-radius:999px;background:var(--seg-ind-bg,var(--nav-pill-bg));
+  pointer-events:none;z-index:0;opacity:0;transition:none;will-change:transform;}
+.cal-mode-seg,.status-seg{touch-action:pan-y;-webkit-user-select:none;user-select:none;}
+.cal-mode-seg .cal-mode-btn,.status-seg .filter-chip{position:relative;z-index:1;}
+.status-seg{position:relative;--seg-ind-bg:var(--color-primary,#6366f1);--seg-hot-fg:#fff;}
+.cal-mode-seg{position:relative;--seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+@media (max-width:560px){
+  .container .header .status-seg{--seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+}
+.cal-mode-seg.seg-drag .cal-mode-btn.active,.status-seg.seg-drag .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;}
+.cal-mode-seg.seg-drag .cal-mode-btn.seg-hot,.status-seg.seg-drag .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
+/* 顶栏胶囊的 active 规则写在手机媒体块里、带 .container .header 前缀（5 个类）→ 上面两条（4 个类）压不过它，
+   这里用同前缀 + .seg-drag 补两条（6 个类），否则拖动时旧选中项还留着一个底、和指示条变成两个高亮。 */
+.container .header .status-seg.seg-drag .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;}
+.container .header .status-seg.seg-drag .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
+.cal-mode-seg.seg-drag .cal-mode-btn:active,.status-seg.seg-drag .filter-chip:active{transform:none;}
 </style>
 </head>
 <body data-page-node-id="8kpHkX0o6RdZTLWTWFa8G2">
@@ -4303,7 +4335,7 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
     </div>
   </div>
   <!-- ★R266 省略视图从 ⋯ 菜单搬回筛选行「自定义」右侧（与下拉同款胶囊，开启用全站选中 token） -->
-  <button class="select-trigger compact-pill" id="compact-pill" type="button" title="省略视图（一行两个）" aria-label="省略视图" aria-pressed="false">省略视图</button>
+  <button class="select-trigger compact-pill" id="compact-pill" type="button" title="省略视图（一行两个）" aria-label="省略视图" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/></svg><span>省略视图</span></button>
 </div>
 
 <div id="listView" class="memo-list" data-page-node-id="V5abp5WYDCsquStxX2ck0H"></div>
@@ -21322,6 +21354,101 @@ function calModeSegHtml(){
   for(var i=0;i<items.length;i++)h+='<button type="button" class="cal-mode-btn'+(calMode===items[i][0]?' active':'')+'" data-calmode="'+items[i][0]+'">'+items[i][1]+'</button>';
   return h+'</div>';
 }
+/* ★R267 分段胶囊「按住拖动切换」（对齐底栏导航手势）：
+   按下 → 指示条落到按下的项；横向拖动 → 指示条跟手 + 手指下方项实时点亮（.seg-hot）；
+   松手 → 指示条吸附到最近项，160ms 后把切换交给该项原本的 click 逻辑（不重复实现）。
+   竖向滑动不抢：dy 明显大于 dx 立刻放弃手势，页面照常滚动。pointerup 后浏览器补发的原生 click 用时间戳吃掉。 */
+function bindSegDrag(seg,itemSel){
+  if(!seg||seg._segDragBound)return;
+  seg._segDragBound=true;
+  var ind=null,st=null,timer=0;
+  function items(){return Array.prototype.slice.call(seg.querySelectorAll(itemSel));}
+  function ensureInd(){
+    if(!ind){ind=document.createElement('span');ind.className='seg-ind';ind.setAttribute('aria-hidden','true');seg.appendChild(ind);}
+    return ind;
+  }
+  function setHot(list,el){for(var i=0;i<list.length;i++)list[i].classList.toggle('seg-hot',list[i]===el);}
+  function stop(){
+    if(timer){clearTimeout(timer);timer=0;}
+    seg.classList.remove('seg-drag');
+    setHot(items(),null);
+    if(ind){ind.style.transition='none';ind.style.opacity='0';ind.style.transform='translate(0px,0px)';}
+    st=null;
+  }
+  seg.addEventListener('pointerdown',function(e){
+    if(e.button!=null&&e.button!==0)return;
+    if(st||timer)return;
+    var it=e.target&&e.target.closest?e.target.closest(itemSel):null;
+    if(!it||!seg.contains(it))return;
+    var list=items(),idx=list.indexOf(it);
+    if(idx<0)return;
+    var sr=seg.getBoundingClientRect(),r=it.getBoundingClientRect();
+    var first=list[0].getBoundingClientRect(),last=list[list.length-1].getBoundingClientRect();
+    var ox=sr.left+seg.clientLeft,oy=sr.top+seg.clientTop;
+    st={it:it,list:list,hot:it,x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false,
+        ox:ox,oy:oy,baseL:r.left-ox,baseT:r.top-oy,firstL:first.left-ox,lastR:last.right-ox,
+        w:r.width,h:r.height,top:r.top-oy};
+    try{if(seg.setPointerCapture)seg.setPointerCapture(e.pointerId);}catch(err){}
+    var o=ensureInd();
+    o.style.transition='none';o.style.transform='translate(0px,0px)';
+    o.style.left=st.baseL+'px';o.style.top=st.top+'px';o.style.width=st.w+'px';o.style.height=st.h+'px';
+    o.style.opacity='1';
+    seg.classList.add('seg-drag');
+    setHot(list,it);
+  });
+  seg.addEventListener('pointermove',function(e){
+    if(!st)return;
+    var dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!st.moved){
+      if(Math.abs(dx)<3&&Math.abs(dy)<3)return;
+      if(Math.abs(dy)>Math.abs(dx)+2){seg._dragSuppress=Date.now()+400;stop();return;}   /* 竖向：让页面滚，不抢 */
+      st.moved=true;
+    }
+    st.lastX=e.clientX;
+    var under=null;
+    for(var i=0;i<st.list.length;i++){var rr=st.list[i].getBoundingClientRect();if(e.clientX>=rr.left-2&&e.clientX<=rr.right+2){under=st.list[i];break;}}
+    if(!under)under=e.clientX<st.x?st.list[0]:st.list[st.list.length-1];
+    /* 指示条宽度跟着「手指下方项」走：顶栏三段是内容宽（全部 49 / 已完成 61），恒定按压项宽会让文字比底还长 */
+    if(under!==st.hot){
+      st.hot=under;st.w=under.getBoundingClientRect().width;
+      if(ind)ind.style.width=st.w+'px';
+      setHot(st.list,under);
+    }
+    var pos=Math.max(st.firstL,Math.min(st.lastR-st.w,e.clientX-st.ox-st.w/2));
+    if(ind)ind.style.transform='translate('+(pos-st.baseL)+'px,0px)';
+  },{passive:true});
+  function release(){
+    if(!st||timer)return;
+    var cur=st,list=cur.list,best=list[0],bd=1e9;
+    for(var i=0;i<list.length;i++){
+      var rr=list[i].getBoundingClientRect(),d=Math.abs((rr.left+rr.right)/2-cur.lastX);
+      if(d<bd){bd=d;best=list[i];}
+    }
+    var sr=seg.getBoundingClientRect(),tr=best.getBoundingClientRect();
+    var snap=(tr.left-(sr.left+seg.clientLeft))-cur.baseL;
+    cur.target=best;
+    seg._dragSuppress=Date.now()+500;
+    if(ind){ind.style.transition='transform .16s cubic-bezier(.22,.61,.36,1),width .16s cubic-bezier(.22,.61,.36,1)';ind.style.transform='translate('+snap+'px,0px)';ind.style.width=tr.width+'px';}
+    setHot(list,best);
+    timer=setTimeout(function(){
+      var tgt=cur.target;
+      timer=0;
+      seg._dragSuppress=0;
+      stop();
+      try{if(tgt&&tgt.click)tgt.click();}catch(err){}
+    },170);
+  }
+  seg.addEventListener('pointerup',function(){release();});
+  seg.addEventListener('pointercancel',function(){
+    if(!st)return;
+    seg._dragSuppress=Date.now()+400;
+    stop();
+  });
+  seg.addEventListener('contextmenu',function(e){if(st)e.preventDefault();});
+  seg.addEventListener('click',function(e){
+    if(seg._dragSuppress&&Date.now()<seg._dragSuppress){e.stopPropagation();e.preventDefault();}
+  },true);
+}
 function bindCalModeSeg(){
   var seg=document.getElementById('calModeSeg');
   if(!seg)return;
@@ -21332,6 +21459,7 @@ function bindCalModeSeg(){
     if(k===calMode)return;
     calMode=k;closeDayDetail();_calSig='';renderCalendar();
   };
+  bindSegDrag(seg,'.cal-mode-btn');
 }
 function _summaryCardHtml(date){
   if(!date)return '';
@@ -23568,6 +23696,8 @@ function bindEvents(){
       });
     })(chips[i]);
   }
+  /* ★R267 顶栏状态胶囊也支持按住拖动切换（与底栏导航/日历切换条同一套手势） */
+  bindSegDrag(document.getElementById('statusSeg'),'.filter-chip');
 
   // 分类筛选下拉 —— 用统一组件
   bindCustomSelect('cat-filter-select','cat-filter-dropdown',function(val,opt){
