@@ -2775,11 +2775,18 @@ body.bloom-on .toast{opacity:0;transform:translateX(-50%) translateY(80px);point
 .loop-icon svg{width:13px;height:13px;}
 /* ★R263 日历视图：顶部形态切换（年/月/周/日）+ 年历/周视图/日视图 + 小结卡片预览 + 小结弹窗 */
 .calendar-view{padding:4px 0;}
-.cal-mode-seg{display:flex;align-items:center;gap:2px;width:100%;box-sizing:border-box;margin:8px 0 6px;padding:3px;
-  background:var(--card-bg);border:1px solid var(--border);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.06);}
-.cal-mode-btn{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:500;
-  padding:0;height:30px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
-.cal-mode-btn.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;} /* ★R265 与底栏/顶栏同一对选中 token */
+/* ★R268 日历切换条「占满整行」后不再是一整块白板（R267 把白胶囊拉满整行 → 大块白板 + 4 个字摊得很开，
+   下面又紧跟同宽同圆角的灰带 ⇒ 两条大横杆叠着压过日历，用户："界面好像变得丑了"）。
+   改成 iOS 分段控件口径：轨道 = 文字色 5% 半透明染色（跟主题/背景图走，不再是一块死白）+ 内描边 1px，
+   选中项 = 白滑块 + 轻投影（深色/玻璃主题各自覆盖，白滑块在深色下会反成"凹坑"）；
+   高度 38→34（滑块 28 + 上下内距 2×2 + 边 1×2），与筛选胶囊 34 同高，不再比别的控件胖一圈。 */
+.cal-mode-seg{display:flex;align-items:center;gap:2px;width:100%;box-sizing:border-box;margin:8px 0 6px;padding:2px;
+  background:color-mix(in srgb,var(--text) 5%,transparent);border:1px solid transparent;border-radius:999px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 5%,transparent);}
+.cal-mode-btn{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--text);opacity:.72;font:inherit;font-size:13px;font-weight:500;
+  padding:0;height:28px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,opacity .15s,box-shadow .15s;}
+.cal-mode-btn.active{background:var(--card-bg);color:var(--color-primary,#6366f1);font-weight:600;opacity:1;
+  box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);}
 .cal-title-text{font-size:15px;font-weight:600;color:var(--text);}
 .cal-year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
 @media (min-width:561px){.cal-year-grid{grid-template-columns:repeat(4,1fr);}}
@@ -4135,11 +4142,12 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
 /* ================= ★R267 星期行底色带 + 分段胶囊「按住拖动切换」（对齐底栏手势） ================= */
 /* ① 星期行底色：网格第一行就是 7 个 .cal-day-label。底带用绝对定位伪元素画（不参与网格流，不挤格子），
    标签抬到 z1 压在带子上面。带高钉死 21px（= 标签 3+15+3），标签同时写死 height，两者同源不会错位。
-   颜色走 --hover-bg：四个主题自动跟随，深色/玻璃下就是一层淡淡的白雾。 */
+   ★R268 颜色从 --hover-bg（浅色下是不透明的 #f3f4f6 实心灰）改成「文字色 5% 半透明」：
+   用户用渐变背景时，实心灰像一条贴上去的纸，染色才能跟背景融在一起，深色/玻璃下也自动是那层薄雾。 */
 .cal-month-grid,.cal-ghost{position:relative;}
 .cal-day-label{position:relative;z-index:1;height:21px;box-sizing:border-box;}
 .cal-month-grid::before,.cal-ghost::before{content:'';position:absolute;left:0;right:0;top:0;height:21px;border-radius:9px;
-  background:var(--hover-bg);pointer-events:none;z-index:0;}
+  background:color-mix(in srgb,var(--text) 5%,transparent);pointer-events:none;z-index:0;}
 /* ② 分段拖动：指示条 .seg-ind 由 JS 跟随手指（常态 opacity 0），拖动期用 .seg-drag 摘掉原生 active 底色，
    改由「指示条 + 手指下方项 .seg-hot 变主色字」来表达选中。桌面平铺的状态胶囊选中是主色实底，指示条同色。 */
 .seg-ind{position:absolute;left:0;top:0;border-radius:999px;background:var(--seg-ind-bg,var(--nav-pill-bg));
@@ -4147,12 +4155,18 @@ body.batch-on #multi-btn{background:var(--nav-pill-bg);color:var(--color-primary
 .cal-mode-seg,.status-seg{touch-action:pan-y;-webkit-user-select:none;user-select:none;}
 .cal-mode-seg .cal-mode-btn,.status-seg .filter-chip{position:relative;z-index:1;}
 .status-seg{position:relative;--seg-ind-bg:var(--color-primary,#6366f1);--seg-hot-fg:#fff;}
-.cal-mode-seg{position:relative;--seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+.cal-mode-seg{position:relative;--seg-ind-bg:var(--card-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+/* ★R268 选中滑块/拖动指示条随主题：深色下白滑块会反成"凹坑"，改用 --nav-pill-bg（比轨道亮一档）；玻璃走高透白 */
+[data-theme="dark"] .cal-mode-seg{--seg-ind-bg:var(--nav-pill-bg);}
+[data-theme="dark"] .cal-mode-btn.active{background:var(--nav-pill-bg);box-shadow:0 1px 4px rgba(0,0,0,.4);}
+[data-theme="glass"] .cal-mode-seg{--seg-ind-bg:rgba(255,255,255,0.9);}
+[data-theme="glass"] .cal-mode-btn.active{background:rgba(255,255,255,0.9);box-shadow:0 1px 4px rgba(30,64,175,.14);}
 @media (max-width:560px){
   .container .header .status-seg{--seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
 }
 .cal-mode-seg.seg-drag .cal-mode-btn.active,.status-seg.seg-drag .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;}
 .cal-mode-seg.seg-drag .cal-mode-btn.seg-hot,.status-seg.seg-drag .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
+.cal-mode-seg.seg-drag .cal-mode-btn.seg-hot{opacity:1;} /* R268：未选中项常态 opacity:.72，拖动时手指下方项要实心醒目 */
 /* 顶栏胶囊的 active 规则写在手机媒体块里、带 .container .header 前缀（5 个类）→ 上面两条（4 个类）压不过它，
    这里用同前缀 + .seg-drag 补两条（6 个类），否则拖动时旧选中项还留着一个底、和指示条变成两个高亮。 */
 .container .header .status-seg.seg-drag .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;}
