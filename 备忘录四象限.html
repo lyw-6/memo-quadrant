@@ -16792,11 +16792,12 @@ function memoContentClick(e,mc,memo,item){
   if(typeof tapSelectEnabled==='function'&&tapSelectEnabled()){toggleSelect(memo.id);return;}
   if(item._swipeOpen){closeSwipe(item);return;}
   if(item.classList.contains('locked')&&!sessionUnlockedIds.has(memo.id)){promptUnlock(memo.id);return;}
+  var _pt=(e&&typeof e.clientX==='number'&&(e.clientX||e.clientY))?{x:e.clientX,y:e.clientY}:null; /* ★R276 点击坐标（用于编辑时光标落点） */
   var inListView=(currentView==='list'||currentView==='today'||currentView==='month');
   if((compactMode&&inListView)||getFullEditDefault()){openFullEdit(memo.id);return;}
-  enterMemoEdit(mc,memo,item);
+  enterMemoEdit(mc,memo,item,false,_pt);
 }
-function enterMemoEdit(mc,memo,item,isNew){
+function enterMemoEdit(mc,memo,item,isNew,pt){
   closeAllCatDropdowns(); /* ★R113 进编辑态前先收掉卡片分类下拉，否则它会悬在编辑器上方不收 */
   // div → contenteditable（★R82：勾选框为真实 DOM，随内容原生滚动），textarea 同接口垫片
   var ta=createTodoEditable(memo.text,'memo-content');
@@ -16841,7 +16842,9 @@ function enterMemoEdit(mc,memo,item,isNew){
       exitMemoEdit(ta,item);
     });
   });
-  try{ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){try{ta.focus();}catch(_){}}
+  try{ta.focus({preventScroll:true});}catch(e){try{ta.focus();}catch(_){}}
+  /* ★R276 光标落在点击处（与正常文本编辑一致）；无坐标/点在编辑区外 → 保持原行为落在文末 */
+  if(!(pt&&_edCaretAtPoint(ta,pt.x,pt.y))){try{ta.setSelectionRange(ta.value.length,ta.value.length);}catch(_){}}
   autoResize(ta);
   // ★R62：「确定」圆勾与「+」都融入底部工具条（.ib-done / .ib-new），不再各自悬浮
   showInlineEditBar(ta,memo.id); // ★R61 底部工具条（与左滑菜单编辑一致）
@@ -18531,7 +18534,7 @@ function renderQuadrant(){
     if(qDragSuppress)return;
     // ★R61 待办方框：象限格内点方框=勾选/取消，不进入编辑
     if(e&&e.target&&e.target.closest){var _tk=e.target.closest('.todo-chk');if(_tk){e.stopPropagation();toggleTodoLine(txt.getAttribute('data-id'),parseInt(_tk.getAttribute('data-line'),10));return;}}
-    var id=txt.getAttribute('data-id');if(getFullEditDefault()){openFullEdit(id);return;}startQuadrantEdit(txt,false);});})(qTexts[tx]);}
+    var id=txt.getAttribute('data-id');if(getFullEditDefault()){openFullEdit(id);return;}startQuadrantEdit(txt,false,e);});})(qTexts[tx]);}
   var qDels=quadrantViewEl.querySelectorAll('.q-del');
   for(var dl=0;dl<qDels.length;dl++){(function(del){del.addEventListener('click',function(){if(qDragSuppress)return;var id=del.getAttribute('data-id');softDeleteMemo(id);render();});})(qDels[dl]);}
   // 象限全屏按钮(右上角)
@@ -18569,11 +18572,12 @@ function clearQuadrant(q,btn){
 }
 
 // 象限内联编辑：点击文本或新建后,把文本替换为 textarea 直接进入编辑态
-function startQuadrantEdit(textEl,isNew){
+function startQuadrantEdit(textEl,isNew,ev){
   var id=textEl.getAttribute('data-id');
   var memo=null;
   for(var mi=0;mi<memos.length;mi++){if(memos[mi].id===id){memo=memos[mi];break;}}
   if(!memo)return;
+  var _pt=(ev&&typeof ev.clientX==='number'&&(ev.clientX||ev.clientY))?{x:ev.clientX,y:ev.clientY}:null; /* ★R276 点击坐标 */
   var ta=createTodoEditable(memo.text||'','q-edit-ta'+(isNew?' q-edit-new':'')); /* ★R82 contenteditable */
   ta._newBlank=!!isNew;
   ta._origText=memo.text||''; // 清空确认弹框取消时,恢复进入编辑前的原文
@@ -18594,6 +18598,7 @@ function startQuadrantEdit(textEl,isNew){
   showInlineOkBtn(ta); // 象限内联编辑同样显示右下角「确定」
   /* ★R82 浮层退役：勾选框已是 ed 内真实 DOM，不再需要 fixed 定位层 */
   if(isNew){ta.setSelectionRange(0,0);}
+  else if(_pt){try{ta.focus({preventScroll:true});}catch(_){}_edCaretAtPoint(ta,_pt.x,_pt.y); /* ★R276 光标落点击处 */}
   ta.addEventListener('input',function(e){
     // 记录最近一次非空内容:清空确认弹框取消时恢复"清空前的最后内容"(而非进入编辑时的原文)
     if(e.target.value.trim()){ta._lastText=e.target.value;}
@@ -18613,7 +18618,7 @@ function startQuadrantEdit(textEl,isNew){
       _ss.setAttribute('data-id',id);
       _ss.innerHTML=renderContentHtml(ta.value); // ★R65 用待办渲染器,失焦不再显示裸 [x]
       if(ta.parentNode)ta.parentNode.replaceChild(_ss,ta);
-      _ss.addEventListener('click',function(){if(qDragSuppress)return;startQuadrantEdit(_ss,false);});
+      _ss.addEventListener('click',function(e){if(qDragSuppress)return;startQuadrantEdit(_ss,false,e);});
       return;
     }
     var val=ta.value.trim();
@@ -18633,7 +18638,7 @@ function startQuadrantEdit(textEl,isNew){
       _qs.setAttribute('data-id',id);
       _qs.innerHTML=renderContentHtml(_qprev); // ★R65 用待办渲染器
       ta.parentNode.replaceChild(_qs,ta);
-      _qs.addEventListener('click',function(){if(qDragSuppress)return;startQuadrantEdit(_qs,false);});
+      _qs.addEventListener('click',function(e){if(qDragSuppress)return;startQuadrantEdit(_qs,false,e);});
       // 确认后再删除(进回收站;软删内部处理分组末条确认)
       showConfirm(_qs,{
         title:'确认清空此笔记？',
@@ -18650,7 +18655,7 @@ function startQuadrantEdit(textEl,isNew){
     _span.setAttribute('data-id',id);
     _span.innerHTML=renderContentHtml(memo.text||''); // ★R65 用待办渲染器,失焦不再显示裸 [x]
     ta.parentNode.replaceChild(_span,ta);
-    _span.addEventListener('click',function(){if(qDragSuppress)return;startQuadrantEdit(_span,false);});
+    _span.addEventListener('click',function(e){if(qDragSuppress)return;startQuadrantEdit(_span,false,e);});
   });
   ta.addEventListener('keydown',function(ev){
     if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();ta.blur();}
@@ -19551,6 +19556,26 @@ function _edSetOffset(ed,pos){
   })(ed);
   if(!done){r.selectNodeContents(ed);r.collapse(false);}
   try{var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);}catch(_){}
+}
+/* ★R276 点击处落光标：把视口坐标映射成编辑区内的逻辑偏移再统一落点（避开 .li-pfx 原子前缀/空待办等坑）。
+   列表就地编辑(enterMemoEdit)与象限内联编辑(startQuadrantEdit)共用。
+   点不在编辑区内 / 环境不支持 → 返回 false，调用方走各自原有默认落点。 */
+function _edCaretAtPoint(ed,x,y){
+  try{
+    if(!ed||!ed.isConnected||typeof x!=='number'||typeof y!=='number')return false;
+    var r=null;
+    if(document.caretRangeFromPoint){r=document.caretRangeFromPoint(x,y);}
+    else if(document.caretPositionFromPoint){var p=document.caretPositionFromPoint(x,y);if(p){r=document.createRange();r.setStart(p.offsetNode,p.offset);}}
+    if(!r||!r.startContainer)return false;
+    if(r.startContainer!==ed&&!ed.contains(r.startContainer))return false;
+    r.collapse(true);
+    var sel=window.getSelection();if(!sel)return false;
+    sel.removeAllRanges();sel.addRange(r);
+    var off=_edGetOffset(ed);       /* 浏览器映射 → 逻辑偏移（含前缀/勾选框/换行计长） */
+    _edSetOffset(ed,off);           /* 归一化落点：偏移落在原子前缀内时停在正文起点，不把输入吞进前缀 */
+    ed._lastSel=off;
+    return true;
+  }catch(_){return false;}
 }
 /* ★R217 光标"逃出"前缀 span：点击/浏览器规范化都可能把光标锚在 .li-pfx 的文本节点里
    （点正文起点时最近的可落点就是前缀末尾）→ 输入被吞进前缀（同 _edSetOffset 那个坑）。
