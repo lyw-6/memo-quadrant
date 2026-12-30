@@ -2105,7 +2105,12 @@ html.glass-text-dark [data-theme="glass"] .picker-box{
   -webkit-backdrop-filter:blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat));
   box-shadow:0 2px 10px rgba(0,0,0,.18), 0 0 0 1px var(--color-primary), inset 0 1px 0 rgba(255,255,255,.35);
 }
-[data-theme="glass"] .filter-chip.active .count{opacity:.95;color:#fff;}
+/* ★R280 用 inherit 而不是写死 #fff：列表筛选条里 .filter-chip.active 玻璃下是主色底+白字（继承=白，不变）；
+   顶栏状态胶囊（手机/≥1024）active 是白色胶囊+主色字，写死 #fff 会让计数白底白字直接隐身 */
+[data-theme="glass"] .filter-chip.active .count{opacity:.95;color:inherit;}
+/* 胶囊里的计数：手机档 .65 的规则在源码更靠后且同特异性，会盖掉上面 .95 → 这里提高特异性单独定 .9 */
+[data-theme="glass"] .container .header .status-seg .filter-chip.active .count{opacity:.9;}
+[data-theme="glass"] .container .header .status-seg .filter-chip:not(.active) .count{opacity:.85;} /* 玻璃下未选中计数底色偏亮，.65 太淡 */
 [data-theme="glass"] .filter-chip:hover:not(.active){background:var(--glass-tint-2);color:var(--text);}
 [data-theme="glass"] .btn-icon.active{
   background:linear-gradient(180deg,rgba(255,255,255,0.92),rgba(255,255,255,0.76));
