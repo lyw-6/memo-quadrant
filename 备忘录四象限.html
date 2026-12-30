@@ -4273,6 +4273,17 @@ body.q-fs .quadrant-cell[data-q].fs-active{background:var(--card-bg);}
 .container .header .status-seg.seg-drag .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;}
 .container .header .status-seg.seg-drag .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
 .cal-mode-seg.seg-drag .cal-mode-btn:active,.status-seg.seg-drag .filter-chip:active{transform:none;}
+/* ★R281 点击切换滑行：复用拖动指示条 .seg-ind 做「滑块从旧项滑到新项」——
+   动画期 .seg-anim 与 .seg-drag 同语义（选中项摘底色、目标项 .seg-hot 点亮、chips 关过渡），
+   滑完由 JS 同帧交接回原生 active 底色（颜色与指示条一致，看不出切换）。 */
+.cal-mode-seg.seg-anim .cal-mode-btn.active,.status-seg.seg-anim .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;box-shadow:none;}
+.cal-mode-seg.seg-anim .cal-mode-btn.seg-hot,.status-seg.seg-anim .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
+.cal-mode-seg.seg-anim .cal-mode-btn.seg-hot{opacity:1;}
+.container .header .status-seg.seg-anim .filter-chip.active{background:transparent;color:var(--text-secondary);font-weight:500;box-shadow:none;}
+.container .header .status-seg.seg-anim .filter-chip.seg-hot{color:var(--seg-hot-fg,var(--color-primary,#6366f1));font-weight:600;background:transparent;}
+.status-seg.seg-anim .filter-chip,.cal-mode-seg.seg-anim .cal-mode-btn{transition:none;}
+/* ★R281 拖/滑起步瞬间旧选中项底色要瞬摘：不禁过渡的话 background .22s 淡出会在滑块后面留一块正在消失的白底（拖影） */
+.cal-mode-seg.seg-drag .cal-mode-btn.active,.status-seg.seg-drag .filter-chip.active{transition:color .2s ease,opacity .2s ease,background 0s,box-shadow 0s,border-color 0s;}
 /* ================= ★R269 侧边抽屉（分类→文件夹）+ 桌面常驻侧栏 ================= */
 .drawer-mask{position:fixed;inset:0;z-index:178;background:rgba(15,23,42,.42);opacity:0;pointer-events:none;transition:opacity .26s ease;}
 body.drawer-open .drawer-mask{opacity:1;pointer-events:auto;}
@@ -4420,7 +4431,9 @@ body.drawer-open{overflow:hidden;}
     background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);color:var(--text);display:flex;align-items:center;justify-content:center;}
   .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
   .container .header .header-actions .more-wrap-h{margin-left:auto;order:4;}
+  /* ★R281 补齐 ≥1024 的指示条变量：此档 active 也是 --nav-pill-bg 白胶囊（原来漏了 → 拖动/滑行滑块是主色，对不上） */
   .container .header .status-seg{position:relative;left:auto;top:auto;transform:none;order:2;flex:0 0 auto;margin:0;min-width:0;max-width:none;
+    --seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);
     background:var(--card-bg);border:1px solid var(--border);border-radius:999px;padding:2px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
   .container .header .status-seg .filter-chip{flex:0 0 auto;height:30px;padding:0 12px;font-size:12px;font-weight:500;color:var(--text-secondary);background:transparent;border:none;box-shadow:none;border-radius:999px;}
   .container .header .status-seg .filter-chip.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
@@ -22191,13 +22204,21 @@ function calModeSegHtml(){
 function bindSegDrag(seg,itemSel){
   if(!seg||seg._segDragBound)return;
   seg._segDragBound=true;
-  var ind=null,st=null,timer=0;
+  var ind=null,st=null,timer=0,animT=0;
+  var SLIDE_MS=280; /* 轻点滑行时长（与 .seg-ind 的 transition 对齐） */
   function items(){return Array.prototype.slice.call(seg.querySelectorAll(itemSel));}
   function ensureInd(){
     if(!ind){ind=document.createElement('span');ind.className='seg-ind';ind.setAttribute('aria-hidden','true');seg.appendChild(ind);}
     return ind;
   }
   function setHot(list,el){for(var i=0;i<list.length;i++)list[i].classList.toggle('seg-hot',list[i]===el);}
+  function killAnim(){
+    if(!animT)return;
+    clearTimeout(animT);animT=0;
+    seg.classList.remove('seg-anim');
+    setHot(items(),null);
+    if(ind){ind.style.transition='none';ind.style.opacity='0';ind.style.transform='translate(0px,0px)';}
+  }
   function stop(){
     if(timer){clearTimeout(timer);timer=0;}
     seg.classList.remove('seg-drag');
@@ -22205,9 +22226,24 @@ function bindSegDrag(seg,itemSel){
     if(ind){ind.style.transition='none';ind.style.opacity='0';ind.style.transform='translate(0px,0px)';}
     st=null;
   }
+  /* ★R281 无缝交接：锁住 chips 过渡 → 去拖动/滑行态 → 触发真实 click（active 移过去，底色同帧到位）→ 同帧藏指示条
+     → 强制回流 → 放开过渡。旧做法是先藏指示条再 click，新选中项底色 .22s 淡入，中间那一下「空掉再亮」就是用户说的不丝滑。 */
+  function handoff(tgt){
+    var ls=items();
+    for(var k=0;k<ls.length;k++)ls[k].style.transition='none';
+    seg.classList.remove('seg-drag');
+    setHot(ls,null);
+    seg._skipSlide=true;
+    try{if(tgt&&tgt.click)tgt.click();}catch(err){seg._skipSlide=false;}
+    if(ind){ind.style.transition='none';ind.style.opacity='0';ind.style.transform='translate(0px,0px)';}
+    st=null;timer=0;
+    void seg.offsetWidth;
+    for(var k2=0;k2<ls.length;k2++)ls[k2].style.transition='';
+  }
   seg.addEventListener('pointerdown',function(e){
     if(e.button!=null&&e.button!==0)return;
     if(st||timer)return;
+    killAnim(); /* 点击滑行中按下 → 先收掉滑行态再起拖 */
     var it=e.target&&e.target.closest?e.target.closest(itemSel):null;
     if(!it||!seg.contains(it))return;
     var list=items(),idx=list.indexOf(it);
@@ -22217,12 +22253,24 @@ function bindSegDrag(seg,itemSel){
     var ox=sr.left+seg.clientLeft,oy=sr.top+seg.clientTop;
     st={it:it,list:list,hot:it,x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false,
         ox:ox,oy:oy,baseL:r.left-ox,baseT:r.top-oy,firstL:first.left-ox,lastR:last.right-ox,
-        w:r.width,h:r.height,top:r.top-oy};
+        w:r.width,h:r.height,top:r.top-oy,t0:performance.now(),slideMs:SLIDE_MS,slid:false};
     try{if(seg.setPointerCapture)seg.setPointerCapture(e.pointerId);}catch(err){}
     var o=ensureInd();
+    o.style.top=st.top+'px';o.style.height=st.h+'px';o.style.opacity='1';
     o.style.transition='none';o.style.transform='translate(0px,0px)';
-    o.style.left=st.baseL+'px';o.style.top=st.top+'px';o.style.width=st.w+'px';o.style.height=st.h+'px';
-    o.style.opacity='1';
+    /* 按下的不是当前选中项 → 滑块从旧选中项的位置滑过来（轻点也有连续位移，不再原地闪现） */
+    var old=null;
+    for(var j=0;j<list.length;j++)if(list[j].classList.contains('active'))old=list[j];
+    if(old&&old!==it&&itemSel!=='.cal-mode-btn'){ /* 日历条每次切换都重建 DOM，滑行做不了，只在常驻的状态胶囊上启用 */
+      var a=old.getBoundingClientRect();
+      st.slid=true;
+      o.style.left=(a.left-ox)+'px';o.style.width=a.width+'px';
+      void o.offsetWidth;
+      o.style.transition='transform '+SLIDE_MS+'ms cubic-bezier(.34,1.22,.64,1),width '+SLIDE_MS+'ms cubic-bezier(.34,1.22,.64,1)';
+      o.style.transform='translate('+(r.left-a.left)+'px,0px)';o.style.width=r.width+'px';
+    }else{
+      o.style.left=st.baseL+'px';o.style.width=st.w+'px';
+    }
     seg.classList.add('seg-drag');
     setHot(list,it);
   });
@@ -22233,6 +22281,8 @@ function bindSegDrag(seg,itemSel){
       if(Math.abs(dx)<3&&Math.abs(dy)<3)return;
       if(Math.abs(dy)>Math.abs(dx)+2){seg._dragSuppress=Date.now()+400;stop();return;}   /* 竖向：让页面滚，不抢 */
       st.moved=true;
+      /* 真拖动：掐掉滑行过渡，指示条重新锚回按压项，之后纯跟手 */
+      if(ind){ind.style.transition='none';ind.style.left=st.baseL+'px';ind.style.top=st.top+'px';ind.style.width=st.w+'px';ind.style.transform='translate(0px,0px)';}
     }
     st.lastX=e.clientX;
     var under=null;
@@ -22255,18 +22305,23 @@ function bindSegDrag(seg,itemSel){
       if(d<bd){bd=d;best=list[i];}
     }
     var sr=seg.getBoundingClientRect(),tr=best.getBoundingClientRect();
-    var snap=(tr.left-(sr.left+seg.clientLeft))-cur.baseL;
     cur.target=best;
     seg._dragSuppress=Date.now()+500;
-    if(ind){ind.style.transition='transform .16s cubic-bezier(.22,.61,.36,1),width .16s cubic-bezier(.22,.61,.36,1)';ind.style.transform='translate('+snap+'px,0px)';ind.style.width=tr.width+'px';}
+    var wait=0;
+    if(cur.moved){
+      var snap=(tr.left-(sr.left+seg.clientLeft))-cur.baseL;
+      if(ind){ind.style.transition='transform .16s cubic-bezier(.22,.61,.36,1),width .16s cubic-bezier(.22,.61,.36,1)';ind.style.transform='translate('+snap+'px,0px)';ind.style.width=tr.width+'px';}
+      wait=170;
+    }else if(cur.slid){
+      /* 轻点：让按下时起步的滑行自己走完再交接（原来 170ms 硬切会把滑行截断 → 跳一下） */
+      wait=Math.max(0,cur.slideMs+30-(performance.now()-cur.t0));
+    }
     setHot(list,best);
     timer=setTimeout(function(){
       var tgt=cur.target;
-      timer=0;
       seg._dragSuppress=0;
-      stop();
-      try{if(tgt&&tgt.click)tgt.click();}catch(err){}
-    },170);
+      handoff(tgt);
+    },wait);
   }
   seg.addEventListener('pointerup',function(){release();});
   seg.addEventListener('pointercancel',function(){
@@ -22278,6 +22333,44 @@ function bindSegDrag(seg,itemSel){
   seg.addEventListener('click',function(e){
     if(seg._dragSuppress&&Date.now()<seg._dragSuppress){e.stopPropagation();e.preventDefault();}
   },true);
+  /* 键盘/脚本触发的 click（没有 pointer 事件）也走滑行：capture 先记切换前的 active，冒泡阶段滑完再交接 */
+  seg.addEventListener('click',function(){seg._segOld=seg.querySelector(itemSel+'.active');},true);
+  seg.addEventListener('click',function(){
+    if(seg._skipSlide){seg._skipSlide=false;return;}
+    if(!seg.isConnected)return;
+    var list=items(),old=seg._segOld,now=null;
+    for(var i=0;i<list.length;i++)if(list[i].classList.contains('active'))now=list[i];
+    if(!old||!now||old===now||!old.isConnected||!now.isConnected)return;
+    var sr=seg.getBoundingClientRect(),ox=sr.left+seg.clientLeft,oy=sr.top+seg.clientTop;
+    var a=old.getBoundingClientRect(),b=now.getBoundingClientRect();
+    if(!a.width||!b.width)return;
+    var o=ensureInd();
+    var curL=null,curW=0;
+    if(animT){ /* 连点：从滑块当前位置接着滑，不回跳 */
+      var ir=o.getBoundingClientRect();curL=ir.left-ox;curW=ir.width;
+      clearTimeout(animT);animT=0;
+    }
+    var startL=(curL==null)?a.left-ox:curL,startW=curW||a.width;
+    seg.classList.add('seg-anim');
+    setHot(list,now);
+    o.style.transition='none';
+    o.style.left=startL+'px';o.style.top=(b.top-oy)+'px';o.style.width=startW+'px';o.style.height=b.height+'px';
+    o.style.transform='translate(0px,0px)';o.style.opacity='1';
+    void o.offsetWidth;
+    var dx=(b.left-ox)-startL;
+    o.style.transition='transform '+SLIDE_MS+'ms cubic-bezier(.34,1.22,.64,1),width '+SLIDE_MS+'ms cubic-bezier(.34,1.22,.64,1)';
+    o.style.transform='translate('+dx+'px,0px)';o.style.width=b.width+'px';
+    animT=setTimeout(function(){
+      animT=0;
+      if(!seg.isConnected)return;
+      var ls=items();
+      for(var k=0;k<ls.length;k++)ls[k].style.transition='none';
+      seg.classList.remove('seg-anim');setHot(ls,null);
+      o.style.transition='none';o.style.opacity='0';o.style.transform='translate(0px,0px)';
+      void seg.offsetWidth;
+      for(var k2=0;k2<ls.length;k2++)ls[k2].style.transition='';
+    },SLIDE_MS+30);
+  },false);
 }
 function bindCalModeSeg(){
   var seg=document.getElementById('calModeSeg');
