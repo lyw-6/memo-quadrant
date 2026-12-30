@@ -2374,11 +2374,11 @@ body.glass-bg-dusk{--glass-bg-image:radial-gradient(1000px 640px at 4% -10%,rgba
 .quadrant-cell .cell-item .q-check.checked{background:var(--color-primary,#6366f1);border-color:var(--color-primary,#6366f1);}
 .quadrant-cell .cell-item .q-check svg{width:9px;height:9px;color:var(--card-bg);display:none;pointer-events:none;}
 .quadrant-cell .cell-item .q-check.checked svg{display:block;}
-.quadrant-cell .cell-item .q-text{flex:1;word-break:break-word;white-space:pre-wrap;cursor:pointer;}
+.quadrant-cell .cell-item .q-text{flex:1;word-break:break-word;white-space:pre-wrap;cursor:pointer;line-height:1.4;} /* ★R277 行高 1.27→1.4 减轻小字墙 */
 .quadrant-cell .cell-item .q-text.done{text-decoration:line-through;color:var(--text-tertiary);}
 .quadrant-cell .cell-item .q-del{background:transparent;border:none;color:var(--text-tertiary);cursor:pointer;font-size:12px;padding:0 2px;}
 .quadrant-cell .cell-item .q-del:hover{color:#e74c3c;}
-.quadrant-cell .cell-item{cursor:grab;touch-action:auto;transition:background .15s;}
+.quadrant-cell .cell-item{cursor:grab;touch-action:auto;transition:background .15s;flex-wrap:wrap;} /* ★R277 wrap:让 .q-meta(角标+展开) 独占条目第二行,不动 check/text/del 的横排 */
 .quadrant-cell .cell-item:active{cursor:grabbing;}
 .quadrant-cell .cell-item.dragging{opacity:.3;background:var(--hover-bg);}
 .q-drag-clone{display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;background:var(--card-bg);color:var(--text);font-size:12px;border:1px solid var(--border);max-width:240px;box-shadow:0 10px 28px rgba(0,0,0,.25);cursor:grabbing;}
@@ -2403,9 +2403,24 @@ body.glass-bg-dusk{--glass-bg-image:radial-gradient(1000px 640px at 4% -10%,rgba
 body.q-fs .quadrant-cell:not(.fs-active){display:none!important;}
 body.q-fs .header,body.q-fs .filter-bar{display:none!important;}
 /* 象限长条:截断 + 展开/收起(对齐列表视图的行为)。★R70c 改 -webkit-line-clamp:3——
-   原 max-height+overflow:hidden 是"无声硬裁"，看不出还有下文；line-clamp 在截断处渲染真实「…」 */
+   原 max-height+overflow:hidden 是"无声硬裁"，看不出还有下文；line-clamp 在截断处渲染真实「…」
+   ★R277 四象限长文本重做（全 7 项）：不再按字数估长(vIsLong)，所有条目按**实际折行**统一截到 2 行；
+   渲染后 _syncQLong 实测溢出 → 条目加 .q-over → 底部渐隐 +「+N 字」角标 + 展开/收起按钮；
+   .q-expanded 格内只读展开全文；全屏象限(.fs-active)不截断也不显示角标/按钮。 */
 .quadrant-cell .q-text{min-width:0;}
-.quadrant-cell .cell-item.long .q-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;}
+.quadrant-cell .cell-item .q-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:pre-wrap;line-height:1.4;}
+.quadrant-cell:not(.fs-active) .cell-item.q-over:not(.q-expanded) .q-text{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 13px),rgba(0,0,0,.18) 100%);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 13px),rgba(0,0,0,.18) 100%);}
+.quadrant-cell .cell-item.q-expanded .q-text{-webkit-line-clamp:unset;line-clamp:unset;overflow:visible;}
+.quadrant-cell .cell-item .q-meta{display:none;flex:0 0 100%;align-items:center;justify-content:flex-end;gap:6px;min-width:0;line-height:1.15;margin-top:1px;}
+.quadrant-cell .cell-item.q-over .q-meta{display:flex;}
+.quadrant-cell .cell-item.q-editing .q-meta{display:none;}
+.quadrant-cell .cell-item.q-expanded .q-more{display:none;}
+.quadrant-cell .cell-item .q-more{font-size:10px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:auto;} /* ★R277 margin-right:auto:展开后只剩「收起」仍贴右 */
+.quadrant-cell .cell-item .q-toggle{flex:none;border:none;background:transparent;padding:1px 5px;margin:-2px -4px -2px 0;font-family:inherit;font-size:10.5px;font-weight:500;line-height:1.35;color:var(--qc,var(--color-primary,#6366f1));cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent;}
+.quadrant-cell .cell-item .q-toggle:hover{background:color-mix(in srgb,var(--qc,var(--color-primary)) 12%,transparent);}
+.quadrant-view.q-measuring .cell-item .q-text{-webkit-line-clamp:unset;line-clamp:unset;display:block;overflow:visible;}
+.quadrant-cell.fs-active .cell-item .q-text{-webkit-line-clamp:unset;line-clamp:unset;overflow:visible;}
+.quadrant-cell.fs-active .cell-item .q-meta{display:none;}
 .quadrant-cell .cell-empty{color:var(--text-tertiary);font-size:12px;padding:12px 4px;text-align:center;flex:1 1 auto;display:flex;align-items:center;justify-content:center;opacity:.55;letter-spacing:2px;} /* ★R56: 空态更轻、垂直居中 */
 .trash-view .trash-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--card-bg);border-radius:var(--radius-sm);border:1px solid var(--border);margin-bottom:6px;}
 .trash-view .trash-item .memo-body{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;}
@@ -15255,7 +15270,7 @@ function positionNavPill(retry){
   pill._lastL=l;pill._lastW=w;
   if(pl!=null&&(Math.abs(l-pl)>4||Math.abs(w-pw)>4))_navGlideStart();
 }
-window.addEventListener('resize',function(){positionNavPill();_syncTopSlot();if(typeof fitCalGrid==='function'&&document.getElementById('calendarView')&&document.getElementById('calendarView').style.display!=='none')fitCalGrid();});
+window.addEventListener('resize',function(){positionNavPill();_syncTopSlot();if(typeof fitCalGrid==='function'&&document.getElementById('calendarView')&&document.getElementById('calendarView').style.display!=='none')fitCalGrid();if(typeof _syncQLong==='function'&&currentView==='quadrant')requestAnimationFrame(_syncQLong);}); /* ★R277 宽度变了重判四象限长文本溢出 */
 window.addEventListener('focus',function(){positionNavPill();});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)positionNavPill();});
 /* ★R143 底栏宽度还会被「页面纵向滚动条出现/消失」改掉（固定元素宽度是百分比 → 视口内容宽变 15px），
@@ -18546,14 +18561,55 @@ function renderQuadrant(){
   // 跨象限拖拽(绑定到整条 cell-item:桌面按下移动即拖,触摸长按进入)
   var qItems=quadrantViewEl.querySelectorAll('.cell-item');
   for(var qi=0;qi<qItems.length;qi++){(function(it){it.addEventListener('mousedown',function(e){startQDrag(e,it);});it.addEventListener('touchstart',function(e){startQDrag(e,it);},{passive:true});})(qItems[qi]);}
+  // ★R277 长文本「展开/收起」：只在格内只读展开全文（点正文仍进编辑）；渲染后实测溢出标 .q-over
+  var qTgs=quadrantViewEl.querySelectorAll('.q-toggle');
+  for(var tg=0;tg<qTgs.length;tg++){(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var it=btn.closest?btn.closest('.cell-item'):null;if(!it)return;var on=it.classList.toggle('q-expanded');btn.textContent=on?'收起':'展开';btn.setAttribute('aria-expanded',on?'true':'false');});})(qTgs[tg]);}
+  requestAnimationFrame(_syncQLong);
 }
 function createQuadrantItem(memo,q){
   var qdata=QUADRANTS[q];
   var done=memo.done?' done':'';
   var checked=memo.done?'checked':'';
-  var isLong=vIsLong(memo);
-  var longCls=isLong?' long':'';
-  return '<div class="cell-item'+longCls+(memo.pinned?' pinned':'')+'" data-id="'+memo.id+'" data-q="'+q+'"><span class="q-check '+checked+'" data-id="'+memo.id+'" style="border-color:'+qdata.color+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'+(memo.pinned?'<span class="q-pin" title="已置顶">'+ICON_PIN+'</span>':'')+'<span class="q-text'+done+'" data-id="'+memo.id+'">'+renderContentHtml(memo.text||'')+'</span><button class="q-del" data-id="'+memo.id+'">✕</button></div>';
+  /* ★R277 不再用 vIsLong 估算长条：CSS 统一截 2 行，渲染后 _syncQLong 实测溢出决定 .q-over / 角标 / 展开钮 */
+  var longCls='';
+  return '<div class="cell-item'+longCls+(memo.pinned?' pinned':'')+'" data-id="'+memo.id+'" data-q="'+q+'"><span class="q-check '+checked+'" data-id="'+memo.id+'" style="border-color:'+qdata.color+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'+(memo.pinned?'<span class="q-pin" title="已置顶">'+ICON_PIN+'</span>':'')+'<span class="q-text'+done+'" data-id="'+memo.id+'">'+renderContentHtml(memo.text||'')+'</span><button class="q-del" data-id="'+memo.id+'">✕</button><div class="q-meta"><span class="q-more"></span><button class="q-toggle" type="button" aria-expanded="false">展开</button></div></div>';
+}
+/* ★R277 四象限长文本实测：渲染后（及 blur 还原/尺寸变化后）临时去掉 2 行 clamp 量全文高度，
+   超过 2 行的条目标 .q-over（渐隐 + 角标 + 展开钮），角标按「总行数 vs 可见 2 行」估算被隐藏的字数。
+   无布局环境（高度 0）不标 —— 折叠仍由 CSS 完成。 */
+function _syncQLong(){
+  if(!quadrantViewEl||quadrantViewEl.style.display==='none')return;
+  if(quadrantViewEl.getBoundingClientRect().width<=0)return; /* 视图不可见时不测（切回来 render 会重跑） */
+  var items=quadrantViewEl.querySelectorAll('.cell-item:not(.q-editing)');
+  if(!items.length)return;
+  quadrantViewEl.classList.add('q-measuring');
+  var info=[];
+  for(var i=0;i<items.length;i++){
+    var it=items[i],t=it.querySelector('.q-text');
+    if(!t)continue;
+    var cs=getComputedStyle(t),lh=parseFloat(cs.lineHeight);
+    if(!(lh>0))lh=(parseFloat(cs.fontSize)||12)*1.4;
+    info.push({it:it,t:t,h:t.scrollHeight,lh:lh});
+  }
+  quadrantViewEl.classList.remove('q-measuring');
+  for(var k=0;k<info.length;k++){
+    var o=info[k];
+    if(!(o.h>0))continue;
+    var lines=Math.round(o.h/o.lh);
+    var over=o.h>o.lh*2.5; /* 超过 2 行（含行距容差）=真溢出 */
+    o.it.classList.toggle('q-over',over);
+    if(!over){
+      o.it.classList.remove('q-expanded');
+      var tg0=o.it.querySelector('.q-toggle');
+      if(tg0){tg0.textContent='展开';tg0.setAttribute('aria-expanded','false');}
+      continue;
+    }
+    var txt=o.t.textContent||'';
+    var hidden=txt.length-Math.round(txt.length*2/Math.max(3,lines));
+    if(hidden<1)hidden=1;
+    var more=o.it.querySelector('.q-more');
+    if(more)more.textContent='+'+hidden+' 字';
+  }
 }
 function clearQuadrant(q,btn){
   var inQ=[];
@@ -18619,6 +18675,7 @@ function startQuadrantEdit(textEl,isNew,ev){
       _ss.innerHTML=renderContentHtml(ta.value); // ★R65 用待办渲染器,失焦不再显示裸 [x]
       if(ta.parentNode)ta.parentNode.replaceChild(_ss,ta);
       _ss.addEventListener('click',function(e){if(qDragSuppress)return;startQuadrantEdit(_ss,false,e);});
+      requestAnimationFrame(_syncQLong); /* ★R277 编辑后重新判定是否溢出 */
       return;
     }
     var val=ta.value.trim();
@@ -18639,6 +18696,7 @@ function startQuadrantEdit(textEl,isNew,ev){
       _qs.innerHTML=renderContentHtml(_qprev); // ★R65 用待办渲染器
       ta.parentNode.replaceChild(_qs,ta);
       _qs.addEventListener('click',function(e){if(qDragSuppress)return;startQuadrantEdit(_qs,false,e);});
+      requestAnimationFrame(_syncQLong); /* ★R277 */
       // 确认后再删除(进回收站;软删内部处理分组末条确认)
       showConfirm(_qs,{
         title:'确认清空此笔记？',
@@ -18656,6 +18714,7 @@ function startQuadrantEdit(textEl,isNew,ev){
     _span.innerHTML=renderContentHtml(memo.text||''); // ★R65 用待办渲染器,失焦不再显示裸 [x]
     ta.parentNode.replaceChild(_span,ta);
     _span.addEventListener('click',function(e){if(qDragSuppress)return;startQuadrantEdit(_span,false,e);});
+    requestAnimationFrame(_syncQLong); /* ★R277 */
   });
   ta.addEventListener('keydown',function(ev){
     if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();ta.blur();}
@@ -18694,6 +18753,7 @@ function computeDropRef(cell,clientY){
 }
 function startQDrag(e,item){
   if(e.target && (e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||e.target.isContentEditable))return;
+  if(e.target&&e.target.closest&&e.target.closest('.q-toggle'))return; /* ★R277 展开/收起钮不触发拖拽 */
   var isTouch=!!e.touches;
   var p=isTouch?e.touches[0]:e;
   var rect=item.getBoundingClientRect();
@@ -18718,13 +18778,14 @@ function activateQDrag(){
   var rect=item.getBoundingClientRect();
   item.classList.add('dragging');
   var clone=item.cloneNode(true);
-  clone.classList.remove('dragging','cell-item');
+  clone.classList.remove('dragging','cell-item','q-over','q-expanded'); /* ★R277 浮层不带渐隐/展开态 */
   clone.classList.add('q-drag-clone');
   clone.id='q-drag-clone';
   // 拖拽浮层只保留文字:去掉勾选/删除。克隆节点脱离 .quadrant-cell 作用域后,
   // 勾选 SVG 会失去 9px 尺寸约束变成超大图标,所以直接移除
   var cc=clone.querySelector('.q-check'); if(cc)cc.parentNode.removeChild(cc);
   var cd=clone.querySelector('.q-del'); if(cd)cd.parentNode.removeChild(cd);
+  var cm=clone.querySelector('.q-meta'); if(cm)cm.parentNode.removeChild(cm); /* ★R277 角标/展开钮不进浮层 */
   clone.style.position='fixed';
   clone.style.width=rect.width+'px';
   clone.style.left=rect.left+'px';
