@@ -2310,6 +2310,17 @@ body.glass-bg-dusk{--glass-bg-image:radial-gradient(1000px 640px at 4% -10%,rgba
 .bg-swatch[data-bg="custom"] .sw-prev::after{width:2px;height:18px;}
 .bg-swatch[data-bg="custom"] .sw-prev.has-img::before,
 .bg-swatch[data-bg="custom"] .sw-prev.has-img::after{display:none;}
+/* ★R278 「无背景」回归色板（取消已选背景的唯一入口，不再借「恢复默认」连主题色一起清）：
+   中性浅灰底 + 斜杠，与自定义的「空槽位 + 加号」区分开 —— 前者是"不要背景"，后者是"传一张图" */
+.bg-swatch[data-bg="none"] .sw-prev{background:#eef2f7;position:relative;box-shadow:0 1px 4px rgba(0,0,0,.12),inset 0 0 0 1px rgba(71,85,105,.16);}
+.bg-swatch[data-bg="none"] .sw-prev::after{content:'';position:absolute;left:50%;top:50%;width:20px;height:2px;border-radius:2px;background:#94a3b8;transform:translate(-50%,-50%) rotate(-45deg);}
+/* ★R278 手机档：7 个色块（无背景+5 预设+自定义）等宽铺满一行，preview 随列宽正方形缩放（390 宽仍≈44px，360 宽≈39px，不再换行掉一个） */
+@media (max-width:560px){
+  #bg-section .bg-swatches{gap:6px;}
+  #bg-section .bg-swatch{flex:1 1 0;min-width:0;}
+  #bg-section .bg-swatch>span{white-space:nowrap;}
+  #bg-section .bg-swatch .sw-prev{width:100%;height:auto;aspect-ratio:1/1;}
+}
 /* ★R99 展开过渡：display:none 换成 max-height+opacity+visibility（实测高度驱动，见 18304 行 toggle） */
 #bg-section{display:block;}
 #bg-section .sec-toggle{display:inline;color:var(--text-tertiary);}
@@ -20035,7 +20046,7 @@ function importData(file,mode){
       ensureFolderData(); /* ★R269 导入后补「未分类」桶 + 清理非法 parent */
       saveData();render();
       if(typeof renderBgSwatches==='function')renderBgSwatches();
-      if(typeof applyGlassBg==='function')applyGlassBg(getGlassBg());
+      if(typeof applyGlassBg==='function')applyGlassBg(getGlassBg(),1);
       showToast(mode==='overwrite'?('覆盖完成：新增 '+imported+' / 更新 '+updated+' 条'):('导入成功，新增 '+imported+' 条'));
     }catch(err){
       showToast('文件解析失败');
@@ -23068,7 +23079,9 @@ function initTheme(){
       if(mq.addEventListener)mq.addEventListener('change',_autoH);else if(mq.addListener)mq.addListener(_autoH);
     }catch(e){}
   }
-  document.documentElement.setAttribute('data-theme',actual);updateThemeIcon(actual);applyGlassSettings();applyGlassBg(getGlassBg());if(typeof applyAccent==='function')applyAccent(getAccent());
+  /* ★R278 旧全局键 memo_glass_bg 迁移：归到毛玻璃主题名下(它原本就是给玻璃主题用的)；日间/护眼回各自默认 */
+  try{var _lbg=localStorage.getItem('memo_glass_bg');if(_lbg){if(!localStorage.getItem('memo_glass_bg_glass'))localStorage.setItem('memo_glass_bg_glass',_lbg);localStorage.removeItem('memo_glass_bg');}}catch(_){}
+  document.documentElement.setAttribute('data-theme',actual);updateThemeIcon(actual);applyGlassSettings();applyGlassBg(getGlassBg(),1);if(typeof applyAccent==='function')applyAccent(getAccent());
 } /* ★R74 启动时套用已保存的主题色；★R207 auto=跟随系统并监听变化 */
 function downscaleDataUrl(dataUrl,maxSide,quality,cb){
   var img=new Image();
@@ -23104,8 +23117,7 @@ function applyCustomBgDataUrl(dataUrl){
     });
   }
   function finish(){
-    try{localStorage.setItem('memo_glass_bg','custom');}catch(e){}
-    applyGlassBg('custom');renderBgSwatches();
+    applyGlassBg('custom');renderBgSwatches(); /* ★R278 显式记忆由 applyGlassBg 写进当前主题(不再写全局旧键) */
     try{showToast('已应用自定义背景');}catch(_){}
   }
   tryLevel(0);
@@ -23231,8 +23243,13 @@ function showBgCropper(dataUrl){
   img.src=dataUrl;
   modal.hidden=false;
 }
-/* ★R74 「无背景」已从预设删除（恢复默认即回到无背景）；GLASS_BG_PRESETS 仅保留可见背景项 */
-var GLASS_BG_PRESETS=[{key:'aurora',name:'极光'},{key:'dawn',name:'晨曦'},{key:'sky',name:'晴空'},{key:'meadow',name:'林间'},{key:'dusk',name:'薄暮'},{key:'custom',name:'自定义'}];
+/* ★R278 「无背景」回归色板（R74 曾删除，结果用户「能设置但取消不了」）；默认背景按主题各走各的：
+   日间=无背景 / 毛玻璃=极光 / 护眼=无背景，且每个主题各存一份显式选择（memo_glass_bg_<theme>） */
+var BG_PRESET_KEYS=['aurora','dawn','sky','meadow','dusk'];
+var BG_THEME_DEFAULT={light:'none',glass:'aurora',green:'none'};
+function bgDefaultFor(t){return BG_THEME_DEFAULT[t]||'none';}
+function setStoredBg(t,k){try{if(k)localStorage.setItem('memo_glass_bg_'+t,k);else localStorage.removeItem('memo_glass_bg_'+t);}catch(e){}}
+var GLASS_BG_PRESETS=[{key:'none',name:'无背景'},{key:'aurora',name:'极光'},{key:'dawn',name:'晨曦'},{key:'sky',name:'晴空'},{key:'meadow',name:'林间'},{key:'dusk',name:'薄暮'},{key:'custom',name:'自定义'}];
 /* ★R74 个性化主题色：仅日间(light)/毛玻璃(glass)生效——写入 --color-primary，联动完成圆圈/按钮/chips；
    夜间与绿色主题保持自身配色（夜间需保对比度，绿色为护眼固定色），故不应用。 */
 var ACCENT_ENABLED_THEMES={light:1,glass:1};
@@ -23277,54 +23294,49 @@ function renderAccentSwatches(){
     for(var k=0;k<all.length;k++)all[k].classList.toggle('active',all[k]===el);
   });})(sw[j]);}
 }
-function getGlassBg(){try{var s=localStorage.getItem('memo_glass_bg');if(s)return s;}catch(e){}var t=document.documentElement.getAttribute('data-theme');return t==='glass'?'aurora':'none';}
+/* ★R278 当前主题的背景：读该主题自己的显式选择(memo_glass_bg_<theme>)，没有则回该主题默认 */
+function getGlassBg(){
+  var t=document.documentElement.getAttribute('data-theme')||'light';
+  if(t==='dark')return 'none';
+  try{var s=localStorage.getItem('memo_glass_bg_'+t);if(s)return s;}catch(e){}
+  return bgDefaultFor(t);
+}
 function getCustomBg(){try{return localStorage.getItem('memo_glass_bg_custom')||'';}catch(e){return '';}}
-function applyGlassBg(key){
-  if(!key)key='aurora';
-  if(key!=='custom'&&key!=='none'){var _v=false;for(var _i=0;_i<GLASS_BG_PRESETS.length;_i++){if(GLASS_BG_PRESETS[_i].key===key){_v=true;break;}}if(!_v)key='aurora';} /* ★R74 'none' 为合法内部态(恢复默认=无背景),不参与预设校验 */
+/* ★R278 applyGlassBg(key,noStore)：key 省略/'default' = 回到主题默认（清掉该主题的显式记忆）；
+   其余合法值（none / 预设 / custom）= 写入当前主题自己的记忆。noStore=1 表示"照单应用、别动记忆"（启动/切主题时
+   用 getGlassBg() 解析好的值调进来，不能把主题默认值写死成显式选择）。各主题互不串台。 */
+function applyGlassBg(key,noStore){
+  var t=document.documentElement.getAttribute('data-theme')||'light';
   var b=document.body;
-  // 夜间模式不使用背景:移除所有背景类与自定义图,body 回落 dark --bg(不渲染 ::before 图像)
-  if(document.documentElement.getAttribute('data-theme')==='dark'){
-    for(var _d=0;_d<GLASS_BG_PRESETS.length;_d++){b.classList.remove('glass-bg-'+GLASS_BG_PRESETS[_d].key);}
-    b.classList.remove('glass-bg-custom','bg-active');
-    b.style.removeProperty('--glass-bg-image');
-    b.style.backgroundImage='';b.style.backgroundSize='';b.style.backgroundPosition='';b.style.backgroundAttachment='';
-    document.documentElement.classList.remove('glass-text-dark');
-    return;
-  }
-  var isGlass=document.documentElement.getAttribute('data-theme')==='glass';
-  for(var i=0;i<GLASS_BG_PRESETS.length;i++){b.classList.remove('glass-bg-'+GLASS_BG_PRESETS[i].key);}
-  b.classList.remove('glass-bg-custom');
+  for(var i=0;i<BG_PRESET_KEYS.length;i++)b.classList.remove('glass-bg-'+BG_PRESET_KEYS[i]);
+  b.classList.remove('glass-bg-custom','bg-active');
   b.style.removeProperty('--glass-bg-image');
-  // 无背景：复原 body 主题底色,移除激活态
-  if(key==='none'){
-    b.classList.remove('bg-active');
+  if(t==='dark'){
     b.style.backgroundImage='';b.style.backgroundSize='';b.style.backgroundPosition='';b.style.backgroundAttachment='';
     document.documentElement.classList.remove('glass-text-dark');
-    try{localStorage.setItem('memo_glass_bg','none');}catch(e){}
     return;
   }
-  // 激活背景:body 透明,让 ::before 固定层(图像 + 主题染色)透出 —— 玻璃/日间/夜间通用
+  var def=bgDefaultFor(t);
+  var k=key||'default';
+  if(k!=='none'&&k!=='custom'&&BG_PRESET_KEYS.indexOf(k)<0)k='default';   // 非法值一律回默认
+  if(k==='default'){k=def;if(!noStore)setStoredBg(t,'');}
+  else if(k==='custom'&&!getCustomBg()){k=def;if(!noStore)setStoredBg(t,'');} // 没传过图：别停在空自定义上
+  else if(!noStore)setStoredBg(t,k);
+  document.documentElement.classList.remove('glass-text-dark');
+  if(k==='none'){
+    b.style.backgroundImage='';b.style.backgroundSize='';b.style.backgroundPosition='';b.style.backgroundAttachment='';
+    return;
+  }
+  // 激活背景:body 透明,让 ::before 固定层(图像 + 主题染色)透出 —— 玻璃/日间/护眼通用
   b.classList.add('bg-active');
-  b.classList.add('glass-bg-'+key);
-  try{localStorage.setItem('memo_glass_bg',key);}catch(e){}
-  // 自定义：把图像写入 --glass-bg-image（由 body::before 固定层承载，避免 background-attachment:fixed 的滚动卡顿）+ 毛玻璃主题按图像亮度自适应文字色
-  if(key==='custom'){
+  if(k==='custom'){
     var url=getCustomBg();
-    if(url){
-      b.classList.add('glass-bg-custom');
-      b.style.setProperty('--glass-bg-image','url("'+url+'")');
-      // 自适应文字色(仅玻璃主题生效,其余主题靠 --bg-tint 染色保证可读性)
-      if(isGlass) sampleImageLuminance(url, applyAdaptiveText);
-      else document.documentElement.classList.remove('glass-text-dark');
-    }else{
-      b.classList.remove('glass-bg-custom');
-      b.classList.add('glass-bg-aurora');
-      try{localStorage.setItem('memo_glass_bg','aurora');}catch(e){}
-      document.documentElement.classList.remove('glass-text-dark');
-    }
+    b.classList.add('glass-bg-custom');
+    b.style.setProperty('--glass-bg-image','url("'+url+'")');
+    // 自适应文字色(仅玻璃主题生效,其余主题靠 --bg-tint 染色保证可读性)
+    if(t==='glass')sampleImageLuminance(url,applyAdaptiveText);
   }else{
-    document.documentElement.classList.remove('glass-text-dark');
+    b.classList.add('glass-bg-'+k);
   }
 }
 function renderBgSwatches(){
@@ -23450,7 +23462,7 @@ function applyAdaptiveText(luminance){
   if(luminance > 130) document.documentElement.classList.remove('glass-text-dark');
   else document.documentElement.classList.add('glass-text-dark');
 }
-function setTheme(theme){var actual=(theme==='auto')?resolveAutoTheme():theme;document.documentElement.setAttribute('data-theme',actual);try{localStorage.setItem(THEME_KEY,theme);}catch(e){}updateThemeIcon(actual);applyGlassSettings();applyGlassBg(getGlassBg());renderBgSwatches();applyAccent(getAccent());renderAccentSwatches();syncThemeMenuActive(theme);} /* ★R74 切主题后重算主题色(夜间/绿色自动不生效)；★R207 auto 存原值、data-theme 存解析值，菜单高亮跟随 auto */
+function setTheme(theme){var actual=(theme==='auto')?resolveAutoTheme():theme;document.documentElement.setAttribute('data-theme',actual);try{localStorage.setItem(THEME_KEY,theme);}catch(e){}updateThemeIcon(actual);applyGlassSettings();applyGlassBg(getGlassBg(),1);renderBgSwatches();applyAccent(getAccent());renderAccentSwatches();syncThemeMenuActive(theme);} /* ★R74 切主题后重算主题色(夜间/绿色自动不生效)；★R207 auto 存原值、data-theme 存解析值，菜单高亮跟随 auto；★R278 背景按主题各自取用(getGlassBg 读当前主题记忆/默认)，noStore 不动记忆 */
 function syncThemeMenuActive(theme){var opts=document.querySelectorAll('#themeMenu .theme-opt');for(var i=0;i<opts.length;i++){opts[i].classList.toggle('active',opts[i].getAttribute('data-theme')===theme);}}
 function updateThemeIcon(theme){var isGlass=theme==='glass';var isGreen=theme==='green';if(themeIconSun)themeIconSun.style.display=(theme==='dark'||isGlass||isGreen)?'none':'block';if(themeIconMoon)themeIconMoon.style.display=theme==='dark'?'block':'none';if(themeIconGlass)themeIconGlass.style.display=isGlass?'block':'none';if(themeIconGreen)themeIconGreen.style.display=isGreen?'block':'none';}
 
@@ -24228,18 +24240,19 @@ function bindEvents(){
   var bgClearBtn=document.getElementById('bg-clear-btn');
   if(bgClearBtn)bgClearBtn.addEventListener('click',function(){
     try{localStorage.removeItem('memo_glass_bg_custom');}catch(_){}
-    // 如果当前正用着自定义背景,切回极光预设
-    if(getGlassBg()==='custom'){try{localStorage.setItem('memo_glass_bg','aurora');}catch(_){}}
-    if(typeof applyGlassBg==='function')applyGlassBg(getGlassBg());
+    // ★R278 当前正用着自定义背景 → 回当前主题默认（毛玻璃=极光 / 日间·护眼=无背景）
+    if(getGlassBg()==='custom')applyGlassBg('default');
+    else if(typeof applyGlassBg==='function')applyGlassBg(getGlassBg());
     if(typeof renderBgSwatches==='function')renderBgSwatches();
     showToast('已清除自定义背景');
   });
   // 搜索（列表 + 四象限共用）
-  /* ★R74 恢复默认：清主题色 + 清背景(含自定义图) → 日间/玻璃回到无背景 */
+  /* ★R278 恢复默认：清主题色 + 清三个主题各自的背景记忆 + 清自定义图 → 回到各主题默认（毛玻璃=极光，日间/护眼=无背景）。
+     只清当前主题的背景请点色板里的「无背景」，不必连主题色一起重置。 */
   var bgResetBtn=document.getElementById('bg-reset-btn');
   if(bgResetBtn)bgResetBtn.addEventListener('click',function(){
-    try{localStorage.removeItem('memo_accent');localStorage.removeItem('memo_glass_bg');localStorage.removeItem('memo_glass_bg_custom');}catch(_){}
-    applyAccent('');applyGlassBg('none');renderBgSwatches();renderAccentSwatches();
+    try{localStorage.removeItem('memo_accent');localStorage.removeItem('memo_glass_bg');localStorage.removeItem('memo_glass_bg_light');localStorage.removeItem('memo_glass_bg_glass');localStorage.removeItem('memo_glass_bg_green');localStorage.removeItem('memo_glass_bg_custom');}catch(_){}
+    applyAccent('');applyGlassBg('default');renderBgSwatches();renderAccentSwatches();
     showToast('已恢复默认');
   });
   var searchInput=document.getElementById('searchInput');
