@@ -2373,9 +2373,11 @@ body.glass-bg-dusk{--glass-bg-image:radial-gradient(1000px 640px at 4% -10%,rgba
 [data-theme="glass"] .bg-crop-actions button:hover{background:rgba(255,255,255,0.48);}
 [data-theme="glass"] .bg-crop-actions .btn-primary{background:var(--text);color:#fff;border-color:var(--text);}
 [data-theme="glass"] .bg-crop-actions .btn-primary:hover{background:#2a3055;border-color:#2a3055;}
-/* 玻璃效果控制（仅 glass 主题显示，控制模糊强度等） */
-#glass-section{display:none;}
-[data-theme="glass"] #glass-section{display:block;}
+/* 玻璃效果控制（★R279 已并入「背景」区块 .glass-block，仍仅 glass 主题显示） */
+.glass-block{display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
+[data-theme="glass"] .glass-block{display:block;}
+.sec-subhead{font-size:12px;font-weight:600;color:var(--text-secondary);margin:0 0 2px;}
+[data-theme="glass"] .glass-block .sec-subhead{color:var(--text);}
 .glass-control{margin:8px 0;font-size:13px;color:var(--text-secondary);}
 .glass-control>label{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;}
 .glass-control .gc-val{font-variant-numeric:tabular-nums;color:var(--text);font-weight:500;min-width:36px;text-align:right;}
@@ -3829,18 +3831,82 @@ body.batch-on .memo-list .memo-index{display:none;}
    ⚠ 层叠：①5004 行 .settings-section:first-child{border-top:none} 特异性(0,2,0)高于普通类选择器，
         区块规则必须用 #settings-panel 前缀升到 (1,1,0) 才能整卡描边；②#bg-section .sec-toggle(1733)
         特异性(1,1,0)高于通用规则，需在其后补 (1,2,0) 同源覆盖。 */
-#settings-panel .settings-section{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 10px;margin:8px 0;background:var(--hover-bg);}
-[data-theme="glass"] #settings-panel .settings-section{background:rgba(255,255,255,.13);border:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);}
-.sec-head{justify-content:flex-start;gap:8px;}
-.sec-head::before{content:'';width:4px;height:13px;border-radius:2px;background:var(--color-primary);opacity:.8;flex-shrink:0;}
+/* ★R279 ⑥ 卡片减重：每组一张卡(.set-group 描边+圆角+底色)，组内区块拍平成细分隔线；
+   去逐卡描边、去标题左侧主题色竖条（§R97 的短条与逐卡软卡片被本条取代） */
+#settings-panel .set-group{background:var(--hover-bg);border:1px solid var(--border);border-radius:12px;padding:0 12px;margin:10px 0;}
+[data-theme="glass"] #settings-panel .set-group{background:rgba(255,255,255,.13);border:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);}
+#settings-panel .settings-section{border:none;border-radius:0;background:transparent;padding:0;margin:0;}
+#settings-panel .settings-section + .settings-section{border-top:1px solid var(--border);}
+#settings-panel .sec-head{justify-content:flex-start;gap:8px;padding:11px 0;}
 .sec-toggle{margin-left:auto;}
-.settings-section:not(.collapsed) .sec-head{color:var(--color-primary);border-bottom:1px solid var(--border);}
-.settings-section:not(.collapsed) .sec-toggle{color:var(--color-primary);}
+#settings-panel .settings-section:not(.collapsed) .sec-head{color:var(--color-primary);border-bottom:1px solid var(--border);}
+#settings-panel .settings-section:not(.collapsed) .sec-toggle{color:var(--color-primary);}
 #bg-section:not(.collapsed) .sec-toggle{color:var(--color-primary);}
 /* ★R99 展开过渡：max-height 由 toggle 处 JS 实测 offsetHeight 驱动（各块高度不一，固定值会拖尾）；
    padding 加入过渡（折叠归零），visibility 延迟切换保住「折叠内容不可聚焦」的原 display:none 语义 */
 .sec-body{padding:6px 2px 10px;overflow:hidden;transition:max-height .3s ease,opacity .22s ease,padding .3s ease,visibility .3s;}
 .setting-row .row-label{color:var(--text-secondary);}
+
+/* ===== ★R279 设置页重排 6 项 =====
+   ① 顶部分组分段 tab：外观 / 布局 / 操作 / 数据与安全，一次只看一组；默认外观、记住上次（memo_set_tab）
+   ② 说明瘦身（HTML 侧已精简）
+   ③ 玻璃效果并入背景（.glass-block 仅毛玻璃显示）；日历「每周开始于」并入编辑行为
+   ④ 数据管理：导出 / 导入收成两个 ▾ 菜单（内联展开，避开 .sec-body overflow:hidden 裁剪），重置统计弱化靠右
+   ⑤ 背景区「恢复默认 / 清除自定义」降为卡底小字靠右，不再与色块抢位置
+   ⑥ 卡片减重规则见上一块（#settings-panel .set-group 等） */
+.set-tabs{display:flex;gap:4px;padding:4px;margin:4px 0 10px;border-radius:14px;background:var(--hover-bg);
+  position:sticky;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 54px);z-index:5;}
+.set-tab{flex:1 1 0;min-width:0;height:34px;border:none;border-radius:11px;background:transparent;color:var(--text-secondary);
+  font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;transition:background .18s ease,color .18s ease,box-shadow .18s ease;}
+.set-tab:hover{color:var(--text);}
+.set-tab.active{background:var(--card-bg);color:var(--color-primary,#6366f1);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.10);}
+[data-theme="glass"] .set-tabs{background:rgba(255,255,255,.30);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur) * .8)) saturate(var(--glass-sat));backdrop-filter:blur(calc(var(--glass-blur) * .8)) saturate(var(--glass-sat));}
+[data-theme="glass"] .set-tab{color:var(--text-secondary);}
+[data-theme="glass"] .set-tab.active{background:rgba(255,255,255,.88);box-shadow:0 2px 10px rgba(31,38,135,.16);}
+.set-group{display:none;}
+.set-body[data-tab="appearance"] .set-group[data-group="appearance"],
+.set-body[data-tab="layout"] .set-group[data-group="layout"],
+.set-body[data-tab="ops"] .set-group[data-group="ops"],
+.set-body[data-tab="data"] .set-group[data-group="data"]{display:block;}
+.set-body:not([data-tab]) .set-group[data-group="appearance"]{display:block;} /* 兜底：JS 未跑也先显示外观 */
+/* ⑤ 背景底部操作 */
+.bg-foot{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:10px;}
+.bg-foot-btn{border:none;background:transparent;padding:2px 0;font-family:inherit;font-size:12px;color:var(--text-tertiary);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:color .15s;}
+.bg-foot-btn:hover{color:var(--text);}
+#bg-clear-btn{color:var(--text-secondary);}
+/* 夜间模式外观页兜底说明（dark 下 #bg-section 整块隐藏） */
+.set-empty{display:none;margin:0;padding:16px 2px;font-size:13px;color:var(--text-tertiary);line-height:1.6;}
+[data-theme="dark"] .set-empty{display:block;}
+/* ④ 数据管理 */
+.data-menu-bar{display:flex;align-items:center;gap:8px;padding:4px 0 2px;}
+.dm-btn{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);
+  background:var(--card-bg);color:var(--text-secondary);font-family:inherit;font-size:12.5px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,border-color .15s;}
+.dm-btn:hover{background:var(--hover-bg);color:var(--text);}
+.dm-btn[aria-expanded="true"]{border-color:var(--color-primary,#6366f1);color:var(--color-primary,#6366f1);background:var(--nav-pill-bg);}
+.dm-caret{font-size:10px;line-height:1;transition:transform .18s ease;display:inline-block;}
+.dm-btn[aria-expanded="true"] .dm-caret{transform:rotate(180deg);}
+.setting-action-btn.dm-danger{margin:0 0 0 auto;height:32px;padding:0 4px;border:none;background:transparent;color:var(--text-tertiary);font-size:12px;}
+.setting-action-btn.dm-danger:hover{background:transparent;border:none;color:#e74c3c;}
+.data-menu{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px;}
+.data-menu[hidden]{display:none;}
+.dm-opt{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--hover-bg);color:var(--text-secondary);
+  font-family:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
+.dm-opt:hover{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);}
+.data-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border);}
+.data-sub-title{font-size:13px;color:var(--text-secondary);font-weight:500;}
+#snap-info{margin-left:auto;font-size:12px;color:var(--text-tertiary);white-space:nowrap;}
+.data-sub .font-reset-btn{margin-left:0;}
+.data-sub-col{display:block;}
+#tpl-count{margin-left:6px;font-size:12px;color:var(--text-tertiary);font-weight:400;}
+#tpl-manage{margin-top:2px;}
+@media (max-width:560px){
+  .set-tab{height:32px;font-size:12.5px;}
+  #settings-panel .set-group{padding:0 10px;}
+}
 
 /* ===== 底部工具栏（批量/复制/清空）===== */
 
@@ -4429,29 +4495,40 @@ body.drawer-open{overflow:hidden;}
       <div class="set-title">设置</div>
     </div>
     <div class="set-body">
+    <!-- ★R279 顶部分组分段：一次只看一组（外观 / 布局 / 操作 / 数据与安全），记住上次；每组一张卡、内部细分隔线 -->
+    <div class="set-tabs" id="set-tabs" role="tablist" aria-label="设置分组">
+      <button class="set-tab active" type="button" role="tab" data-tab="appearance" aria-selected="true">外观</button>
+      <button class="set-tab" type="button" role="tab" data-tab="layout" aria-selected="false">布局</button>
+      <button class="set-tab" type="button" role="tab" data-tab="ops" aria-selected="false">操作</button>
+      <button class="set-tab" type="button" role="tab" data-tab="data" aria-selected="false">数据与安全</button>
+    </div>
+    <div class="set-group" data-group="appearance">
+    <p class="set-empty">夜间模式固定为深色外观，不启用背景与主题色。</p>
     <div class="settings-section collapsed" id="bg-section" data-page-node-id="yxKXQisjhL3aPNBVesF0M6">
       <div class="sec-head" data-sec="bg" data-page-node-id="Ts2Fnavd6H29g12i1DdAZc"><span data-page-node-id="EBD6KqpsKNelW4pAs05iDa">背景</span><span class="sec-toggle" data-page-node-id="XNOMxPA0zy6IddvRszB3rO">▾</span></div>
       <div class="sec-body" data-page-node-id="gck5NOnAmmxL42EOEciCeL">
         <div class="ac-row" id="ac-row"><span class="ac-title">主题色</span><div class="accent-swatches" id="accent-swatches"></div></div>
         <div class="bg-swatches" id="bg-swatches" data-page-node-id="JPvDMV3FAIQZaUqpf83VqE"></div>
-        <div class="bg-custom-actions" id="bg-custom-actions" style="display:none" data-page-node-id="sZMGrpGajxfpZe8qa3vGrR"><button class="setting-action-btn" id="bg-clear-btn" type="button" data-page-node-id="BdctvK4ojjIKtSDeJOqZ6F">清除自定义背景</button></div>
-        <div class="bg-custom-actions" data-page-node-id="KxR74reset"><button class="setting-action-btn" id="bg-reset-btn" type="button">恢复默认</button></div>
+        <div class="glass-block" id="glass-block">
+          <div class="sec-subhead">玻璃效果</div>
+          <div class="glass-control" data-page-node-id="CXdAEaaxpEwJz2hqy1OeG3">
+            <label data-page-node-id="9gZqIF2usoY1CfWKnPAJ2S"><span data-page-node-id="Bp2vs5ixpr2zl9H36g2rHl">模糊强度</span><span class="gc-val" id="glass-blur-val" data-page-node-id="QEBF5FnpflntmekdXgodQs">30</span><span style="color:var(--text-tertiary)" data-page-node-id="FmFXA363Xs06xGtUtWMqcY">px</span></label>
+            <input type="range" id="glass-blur" min="0" max="60" value="30" data-page-node-id="GGKMedzrwyiTWbsTCni08O">
+          </div>
+          <div class="glass-control" data-page-node-id="IpQupvLmMNsRwJYny0yhRC">
+            <label data-page-node-id="6zvC08kxBXUo6Wu3UEt9nd"><span data-page-node-id="h6A0KSFWNvCnwnftJikosQ">面板透明度</span><span class="gc-val" id="glass-alpha-val" data-page-node-id="IF8eN81GT3IJCPCnfXWsfG">42</span><span style="color:var(--text-tertiary)" data-page-node-id="JdI7Qf7XCUvnEjP16uL5ZH">%</span></label>
+            <input type="range" id="glass-alpha" min="0" max="80" value="42" data-page-node-id="v5OuFGxuDGeDbUVx1aYsFn">
+          </div>
+        </div>
+        <div class="bg-foot">
+          <button class="bg-foot-btn" id="bg-clear-btn" type="button" style="display:none" data-page-node-id="BdctvK4ojjIKtSDeJOqZ6F">清除自定义</button>
+          <button class="bg-foot-btn" id="bg-reset-btn" type="button">恢复默认</button>
+        </div>
         <input type="file" id="bg-custom-input" accept="image/*" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;" data-page-node-id="eb6DaLkVsUWDTmeC2w5gMD">
       </div>
     </div>
-    <div class="settings-section collapsed" id="glass-section" data-page-node-id="ZpBuuuFyb6CEcxxFw5pzge">
-      <div class="sec-head" data-sec="glass" data-page-node-id="yXmIqSmunZlQgTDgUrWkvY"><span data-page-node-id="lAKBB9eAREKmJSZ72VlaJk">玻璃效果</span><span class="sec-toggle" data-page-node-id="1bpCibZtktmhdw747VPCyf">▾</span></div>
-      <div class="sec-body" data-page-node-id="LwPDh8OmhkePtvU1PlQCA4">
-        <div class="glass-control" data-page-node-id="CXdAEaaxpEwJz2hqy1OeG3">
-          <label data-page-node-id="9gZqIF2usoY1CfWKnPAJ2S"><span data-page-node-id="Bp2vs5ixpr2zl9H36g2rHl">模糊强度</span><span class="gc-val" id="glass-blur-val" data-page-node-id="QEBF5FnpflntmekdXgodQs">30</span><span style="color:var(--text-tertiary)" data-page-node-id="FmFXA363Xs06xGtUtWMqcY">px</span></label>
-          <input type="range" id="glass-blur" min="0" max="60" value="30" data-page-node-id="GGKMedzrwyiTWbsTCni08O">
-        </div>
-        <div class="glass-control" data-page-node-id="IpQupvLmMNsRwJYny0yhRC">
-          <label data-page-node-id="6zvC08kxBXUo6Wu3UEt9nd"><span data-page-node-id="h6A0KSFWNvCnwnftJikosQ">面板透明度</span><span class="gc-val" id="glass-alpha-val" data-page-node-id="IF8eN81GT3IJCPCnfXWsfG">42</span><span style="color:var(--text-tertiary)" data-page-node-id="JdI7Qf7XCUvnEjP16uL5ZH">%</span></label>
-          <input type="range" id="glass-alpha" min="0" max="80" value="42" data-page-node-id="v5OuFGxuDGeDbUVx1aYsFn">
-        </div>
-      </div>
     </div>
+    <div class="set-group" data-group="layout">
     <div class="settings-section collapsed" data-page-node-id="tlFZWXdkz8dy33Ab7HhAUH">
       <div class="sec-head" data-sec="views" data-page-node-id="tqBaruH4ulTtVcfIHqks8Z"><span data-page-node-id="dJgv0NRLo8N2M4U9jH9DNq">底部视图</span><span class="sec-toggle" data-page-node-id="417t4dyiApX7P540Q4xUBk">▾</span></div>
       <div class="sec-body" data-page-node-id="E4XNVSikysCjUBDeZl3kJe"><div id="view-prefs" data-page-node-id="W3jtOlXzlrjmKUEXDPtmyk"></div></div>
@@ -4460,11 +4537,8 @@ body.drawer-open{overflow:hidden;}
       <div class="sec-head" data-sec="cats" data-page-node-id="evVB5qdgA8RCH3HcsnxSiQ"><span data-page-node-id="RfjNnAr4thT15k3OZLjsRi">文件夹管理</span><span class="sec-toggle" data-page-node-id="h1k8Rx1dbB2pNZYf7E6HhU">▾</span></div>
       <div class="sec-body" data-page-node-id="qcoilecfVM5TB0b1dv8Hzr"><div id="category-settings" data-page-node-id="V8OEdjSMXqFaTr4aZld2KU"></div><button class="add-cat-btn" id="add-cat-btn" data-page-node-id="rWdBCypzuHKCOLDcR36XJd">+ 添加文件夹</button></div>
     </div>
-    <div class="settings-section collapsed" data-page-node-id="1i7WGHultLMor7s97rWkLG">
-      <div class="sec-head" data-sec="cal" data-page-node-id="9aY6VHU7zlz36KtAh4uiHY"><span data-page-node-id="cB1YWRdMQFSd2QEBFywLcX">日历设置</span><span class="sec-toggle" data-page-node-id="N7H35z6zt6wbMn08UDAnnT">▾</span></div>
-      <div class="sec-body" data-page-node-id="5Z8cLTb1mGCDFj3D3hLfDG"><div class="ws-row" data-page-node-id="NjCMbB9jn5vwzmCxEBQxwR"><span data-page-node-id="lErWh9dtZNBrCQrWrCnFXf">每周开始于</span><div class="seg" data-page-node-id="heatiGGqe2q5dGjnRzRbd5"><button class="seg-btn" data-ws="mon" data-page-node-id="v3Xgdu3T48PMhq7M1eGIKE">周一</button><button class="seg-btn" data-ws="sun" data-page-node-id="bDcwBCtgNDHJ2xe9jthRe6">周日</button></div></div></div>
     </div>
-
+    <div class="set-group" data-group="ops">
     <div class="settings-section collapsed" data-page-node-id="KRwaPditKz14LwTuBDLAwH">
       <div class="sec-head" data-sec="edit" data-page-node-id="IGzpPeSzC3a6P0P1G5fnCj"><span data-page-node-id="q7meSacNAF9jwZ8iFSAonb">编辑行为</span><span class="sec-toggle" data-page-node-id="yRDOwnDALWOQnDE8GZbCg9">▾</span></div>
       <div class="sec-body" data-page-node-id="l6oN0QHo4q5oTkvIhEp6GR">
@@ -4472,59 +4546,69 @@ body.drawer-open{overflow:hidden;}
           <span class="row-label" data-page-node-id="LBTiTWy1215evsAGwtI7n8">点击备忘默认进入全屏编辑</span>
           <label class="switch" data-page-node-id="dRa5D8SAaRQq53aSfl7saz"><input type="checkbox" id="full-edit-default" data-page-node-id="NAGEnZmM3NNfCfFpxoCVLz"><span class="slider" data-page-node-id="eZNHTFzvqPFWoCD2bKOy13"></span></label>
         </div>
-        <p class="sec-note" data-page-node-id="GpF4cMQeDlEUUizY6F4xoZ">开启后，点击备忘内容不再就地编辑，而是直接打开全屏编辑器（可设置时间、标签、紧急程度、加锁）。</p>
+        <p class="sec-note" data-page-node-id="GpF4cMQeDlEUUizY6F4xoZ">开启后点击备忘直接进全屏编辑器（可设时间、标签、紧急度、加锁）。</p>
         <div class="setting-row toggle-row">
           <span class="row-label">显示完成圆圈</span>
           <label class="switch"><input type="checkbox" id="show-done-circle"><span class="slider"></span></label>
         </div>
-        <p class="sec-note">关闭后列表不显示每条前的完成圆圈，正文更宽敞；完成不受影响——右滑仍可直接划完成。</p>
+        <p class="sec-note">关闭后列表不显示完成圆圈，右滑仍可划完成。</p>
         <div class="setting-row toggle-row">
           <span class="row-label">到期系统通知</span>
           <label class="switch"><input type="checkbox" id="notify-toggle"><span class="slider"></span></label>
         </div>
-        <p class="sec-note">开启后浏览器会请求通知权限；到期的未完成备忘（12 小时内）除应用内横幅外还会弹系统通知。页面需保持开启才会触发。</p>
+        <p class="sec-note">到期未完成的备忘（12 小时内）弹应用内横幅；页面保持开启时另发系统通知。</p>
         <div class="setting-row font-size-row">
           <span class="row-label">正文字号</span>
           <div class="font-stepper"><button type="button" id="font-dec" aria-label="减小字号">−</button><span id="font-size-val">默认</span><button type="button" id="font-inc" aria-label="增大字号">＋</button></div>
           <button type="button" class="font-reset-btn" id="font-reset" title="恢复默认字号">恢复默认</button>
         </div>
-        <p class="sec-note">调节正常视图列表里正文的文字大小（12–22px）。「默认」跟随主题：手机 14 / 电脑 15。全屏编辑器可双指缩放，单独记忆。</p>
+        <p class="sec-note">列表正文字号（12–22px），「默认」跟随主题；全屏编辑器可双指缩放。</p>
         <div class="setting-row toggle-row">
           <span class="row-label">新增备忘的位置</span>
           <div class="seg" id="new-pos-seg"><button class="seg-btn" type="button" data-pos="top">顶部</button><button class="seg-btn" type="button" data-pos="bottom">底部</button></div>
         </div>
-        <p class="sec-note">新加的一条放在列表最上面（最新最显眼，加完不用滚）还是最下面（像流水账一样往后追加）。排序选了「创建时间 / 截止时间」时，位置由排序方向决定，此项只在「自定义顺序」下生效。</p>
+        <p class="sec-note">仅在「自定义顺序」下生效；其他排序由排序方向决定。</p>
+        <div class="ws-row" data-page-node-id="NjCMbB9jn5vwzmCxEBQxwR"><span data-page-node-id="lErWh9dtZNBrCQrWrCnFXf">每周开始于</span><div class="seg" data-page-node-id="heatiGGqe2q5dGjnRzRbd5"><button class="seg-btn" data-ws="mon" data-page-node-id="v3Xgdu3T48PMhq7M1eGIKE">周一</button><button class="seg-btn" data-ws="sun" data-page-node-id="bDcwBCtgNDHJ2xe9jthRe6">周日</button></div></div>
       </div>
     </div>
-    
+    </div>
+    <div class="set-group" data-group="data">
     <div class="settings-section collapsed" data-page-node-id="OikGOBzeBxZ0df1XlPitGp">
       <div class="sec-head" data-sec="data" data-page-node-id="t9bFrxUCOeo4zpd2dKHTzK"><span data-page-node-id="IrQulQHzPgnAuYBQD4a8dF">数据管理</span><span class="sec-toggle" data-page-node-id="pENQrEFRVWMgbEhW7DB3Fe">▾</span></div>
-      <div class="sec-body data-actions" data-page-node-id="1n4P3wHqGG9gATNB7jAVqV">
-        <button class="setting-action-btn" id="export-btn" data-page-node-id="RtMh3ntnp3qsaG1jc6CcGa">导出数据</button>
-        <button class="setting-action-btn" id="export-txt-btn" data-page-node-id="OpXUGcy4gYsSXptxgMEs1o">导出 TXT</button>
-        <button class="setting-action-btn" id="export-md-btn">导出 Markdown</button>
-        <button class="setting-action-btn" id="import-merge-btn" data-page-node-id="px19CGlSjl6YSf0loAGSz4">导入（合并）</button>
-        <button class="setting-action-btn" id="import-overwrite-btn" data-page-node-id="tVZoRjKMVD8z1M1CAdlq91">导入（覆盖）</button>
-        <input type="file" id="fileInput" accept=".json" style="display:none;" data-page-node-id="DGm9yPmbqf3MrD6qDYExGS">
-        <button class="setting-action-btn danger" id="reset-stats-btn" data-page-node-id="RedOGQuhX0AlIBI3x3j49Z">重置统计数据</button>
+      <div class="sec-body" data-page-node-id="1n4P3wHqGG9gATNB7jAVqV">
+        <div class="data-menu-bar">
+          <button class="dm-btn" id="export-menu-btn" type="button" aria-expanded="false">导出<span class="dm-caret">▾</span></button>
+          <button class="dm-btn" id="import-menu-btn" type="button" aria-expanded="false">导入<span class="dm-caret">▾</span></button>
+          <button class="setting-action-btn danger dm-danger" id="reset-stats-btn" type="button" data-page-node-id="RedOGQuhX0AlIBI3x3j49Z">重置统计</button>
+        </div>
+        <div class="data-menu" id="dm-export" hidden>
+          <button class="dm-opt" id="export-btn" type="button" data-page-node-id="RtMh3ntnp3qsaG1jc6CcGa">JSON 备份</button>
+          <button class="dm-opt" id="export-txt-btn" type="button" data-page-node-id="OpXUGcy4gYsSXptxgMEs1o">TXT</button>
+          <button class="dm-opt" id="export-md-btn" type="button">Markdown</button>
+        </div>
+        <div class="data-menu" id="dm-import" hidden>
+          <button class="dm-opt" id="import-merge-btn" type="button" data-page-node-id="px19CGlSjl6YSf0loAGSz4">合并（保留现有）</button>
+          <button class="dm-opt" id="import-overwrite-btn" type="button" data-page-node-id="tVZoRjKMVD8z1M1CAdlq91">覆盖（整盘还原）</button>
+          <input type="file" id="fileInput" accept=".json" style="display:none;" data-page-node-id="DGm9yPmbqf3MrD6qDYExGS">
+        </div>
         <div id="backupHint" class="backup-hint" hidden></div><!-- ★R252 备份过期提醒（建议 A） -->
-        <div class="setting-row snap-row">
-          <span class="row-label">数据快照</span>
+        <div class="data-sub">
+          <span class="data-sub-title">数据快照</span>
           <span id="snap-info">暂无快照</span>
           <button type="button" class="font-reset-btn" id="snap-backup">立即备份</button>
           <button type="button" class="font-reset-btn" id="snap-restore">回滚</button>
         </div>
-        <p class="sec-note" data-page-node-id="NJIPaZqaHYr87kCPO1Yvfq">合并：保留现有、仅追加新条目；覆盖：清空本地后整盘还原备份（含归档 / 分组 / 背景）。重置统计：将「累计创建 / 累计完成」清零，完成率回到 0%（不影响已归档、回收站、当前备忘）。</p>
-        <div class="setting-row snap-row">
-          <span class="row-label">清单模板</span>
-          <span id="tpl-count"></span>
+        <div class="data-sub data-sub-col">
+          <span class="data-sub-title">清单模板<span id="tpl-count"></span></span>
+          <div id="tpl-manage"></div>
         </div>
-        <div id="tpl-manage"></div>
+        <p class="sec-note" data-page-node-id="NJIPaZqaHYr87kCPO1Yvfq">合并保留现有并追加新条目；覆盖清空后整盘还原（含归档 / 分组 / 背景）。重置统计只清累计数，不动已有数据。</p>
       </div>
     </div>
     <div class="settings-section collapsed" id="pw-section" data-page-node-id="zp41VwaknHQ5gxJZYLal72">
       <div class="sec-head" data-sec="pw" data-page-node-id="4ZWlCaPHBODk85B8qxsS5O"><span data-page-node-id="jnSGvHB0gWUzvlFewHJEup">密码管理</span><span class="sec-toggle" data-page-node-id="mD37LUFZGWAwV2bHFPgH91">▾</span></div>
       <div class="sec-body" id="pw-mgmt-body" data-page-node-id="xkDHkHexAVXYB5WfKdJsWO"></div>
+    </div>
     </div>
     </div>
   </div>
@@ -23373,8 +23457,9 @@ function renderBgSwatches(){
   }
   var sw=box.querySelectorAll('.bg-swatch');
   // 同步"清除自定义背景"按钮的可见性:有自定义图才显示
-  var clearWrap=document.getElementById('bg-custom-actions');
-  if(clearWrap)clearWrap.style.display=getCustomBg()?'block':'none';
+  /* ★R279 清除自定义改成卡底小字按钮（原 .bg-custom-actions 包裹层已删） */
+  var clearBtn=document.getElementById('bg-clear-btn');
+  if(clearBtn)clearBtn.style.display=getCustomBg()?'':'none';
   for(var j=0;j<sw.length;j++){
     (function(el){el.addEventListener('click',function(e){
       var k=el.getAttribute('data-bg');
@@ -24360,6 +24445,53 @@ function bindEvents(){
         secs[i].classList.toggle('collapsed',open.indexOf(key)<0);
       }
     }
+    /* ★R279 设置分组 tab（外观 / 布局 / 操作 / 数据与安全）：一次只看一组，默认外观、记住上次（memo_set_tab） */
+    var SET_TAB_KEY='memo_set_tab';
+    function applySetTab(name,noStore){
+      var tabs=document.querySelectorAll('#set-tabs .set-tab');
+      var ok=false;
+      for(var ti=0;ti<tabs.length;ti++){if(tabs[ti].getAttribute('data-tab')===name)ok=true;}
+      if(!ok)name='appearance';
+      var sbody=document.querySelector('#settings-panel .set-body');
+      if(sbody)sbody.setAttribute('data-tab',name);
+      for(var tj=0;tj<tabs.length;tj++){
+        var on=tabs[tj].getAttribute('data-tab')===name;
+        tabs[tj].classList.toggle('active',on);
+        tabs[tj].setAttribute('aria-selected',on?'true':'false');
+      }
+      if(!noStore){try{localStorage.setItem(SET_TAB_KEY,name);}catch(_){}}
+    }
+    (function(){
+      var tabs=document.querySelectorAll('#set-tabs .set-tab');
+      for(var tb=0;tb<tabs.length;tb++){
+        (function(b){b.addEventListener('click',function(e){
+          e.stopPropagation();
+          applySetTab(b.getAttribute('data-tab'));
+        });})(tabs[tb]);
+      }
+      var last='appearance';
+      try{last=localStorage.getItem(SET_TAB_KEY)||'appearance';}catch(_){}
+      applySetTab(last,1);
+    })();
+    /* ★R279 数据管理：导出 / 导入两个 ▾ 菜单（内联展开，一次只开一个；选项点了就收） */
+    (function(){
+      var pairs=[['export-menu-btn','dm-export'],['import-menu-btn','dm-import']];
+      function closeAll(){for(var k=0;k<pairs.length;k++){var b=document.getElementById(pairs[k][0]),p=document.getElementById(pairs[k][1]);if(b&&p){p.hidden=true;b.setAttribute('aria-expanded','false');}}}
+      for(var i=0;i<pairs.length;i++){
+        (function(btnId,panelId){
+          var btn=document.getElementById(btnId),pn=document.getElementById(panelId);
+          if(!btn||!pn)return;
+          btn.addEventListener('click',function(e){
+            e.stopPropagation();
+            var willOpen=pn.hidden;
+            closeAll();
+            if(willOpen){pn.hidden=false;btn.setAttribute('aria-expanded','true');}
+          });
+          var opts=pn.querySelectorAll('.dm-opt');
+          for(var oi=0;oi<opts.length;oi++)opts[oi].addEventListener('click',closeAll);
+        })(pairs[i][0],pairs[i][1]);
+      }
+    })();
     applySecOpenState();
     var secHeads=document.querySelectorAll('.sec-head');
     /* ★R99 展开过渡：max-height 由实测 offsetHeight 驱动（各块高度不一，固定 max-height 会拖尾/迟滞）。
