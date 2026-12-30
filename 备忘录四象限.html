@@ -4099,19 +4099,29 @@ body.search-on #search-toggle,body.search-on #fabAdd{display:none!important;}
 .q-s-btn svg{width:15px;height:15px;display:block;pointer-events:none;}
 .q-s-btn.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);}
 .quadrant-cell{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;box-shadow:none;padding:9px;}
-.quadrant-cell[data-q="0"],.quadrant-cell[data-q="1"],.quadrant-cell[data-q="2"],.quadrant-cell[data-q="3"]{background:var(--card-bg);}
+/* ★R275 1A：格子底加极浅象限色晕染（5%），与纯白条目拉开层级；条目改白卡 + 轻投影 */
+.quadrant-cell[data-q="0"]{background:color-mix(in srgb,var(--q0) 5%,var(--card-bg));}
+.quadrant-cell[data-q="1"]{background:color-mix(in srgb,var(--q1) 5%,var(--card-bg));}
+.quadrant-cell[data-q="2"]{background:color-mix(in srgb,var(--q2) 5%,var(--card-bg));}
+.quadrant-cell[data-q="3"]{background:color-mix(in srgb,var(--q3) 5%,var(--card-bg));}
 .quadrant-cell .cell-label{background:transparent!important;color:var(--text);padding:0 2px;display:inline-flex;align-items:center;gap:5px;
   font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;}
 .quadrant-cell .cell-label::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--qc,var(--color-primary,#6366f1));flex:none;}
 .quadrant-cell .cell-actions{gap:4px;}
+/* ★R275⑤ 格头改两列网格：标题列(可省略)+操作列；逾期角标单独占标题下方一行，不挤占标题宽度（390 宽下长标题不再被截断） */
+.quadrant-cell .cell-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px;row-gap:3px;}
+.quadrant-cell .cell-header .cell-label{grid-column:1;grid-row:1;min-width:0;}
+.quadrant-cell .cell-header .cell-actions{grid-column:2;grid-row:1;justify-self:end;}
+/* ★R275⑤ 格头逾期角标：仅当该格含已到期未完成项时出现 */
+.quadrant-cell .cell-od{grid-column:1;grid-row:2;justify-self:start;display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap;color:var(--color-danger,#e0533f);background:color-mix(in srgb,var(--color-danger,#e0533f) 13%,transparent);}
 @media (max-width:400px){
   .quadrant-cell .cell-label{font-size:11.5px;}
 }
-.quadrant-cell .cell-item{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:6px 8px 6px 9px;position:relative;overflow:hidden;}
+.quadrant-cell .cell-item{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:6px 8px 6px 9px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05),0 1px 3px rgba(0,0,0,.03);}
 .quadrant-cell .cell-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--qc,var(--color-primary,#6366f1));opacity:.75;}
-.quadrant-cell .cell-item:hover{background:var(--hover-bg);border-color:var(--border);}
+.quadrant-cell .cell-item:hover{background:var(--card-bg);border-color:var(--border);box-shadow:0 2px 6px rgba(0,0,0,.08);}
 .quadrant-cell .cell-item.pinned{background:color-mix(in srgb,#f59e0b 8%,var(--card-bg));border-color:rgba(245,158,11,.45);}
-.quadrant-cell .cell-empty{color:var(--text-tertiary);}
+.quadrant-cell .cell-empty{color:var(--text-tertiary);} /* ★R275③ 空象限不再渲染「空」字，此规则仅留作旧类兜底 */
 @media (max-width:560px){
   .q-topbar{gap:4px;padding:2px;}
   .q-cat-chip{padding:4px 8px;font-size:11px;}
@@ -4121,10 +4131,16 @@ body.search-on #search-toggle,body.search-on #fabAdd{display:none!important;}
 .quadrant-cell .cell-label.q1{--qc:var(--q1);}
 .quadrant-cell .cell-label.q2{--qc:var(--q2);}
 .quadrant-cell .cell-label.q3{--qc:var(--q3);}
-/* 暗色 / 玻璃主题：四象限也统一成「白卡(卡底) + 细边 + 象限色小点缀」，不再整块彩色 */
-[data-theme="dark"] .quadrant-cell[data-q], [data-theme="glass"] .quadrant-cell[data-q]{background:var(--card-bg);}
+/* 暗色 / 玻璃主题：四象限也统一成「白卡(卡底) + 细边 + 象限色小点缀」，不再整块彩色；
+   ★R275 1A：暗色/玻璃的格子底同样带象限色浅晕染（暗色 8%、玻璃 6%），条目保持纯卡底 + 轻投影 */
+[data-theme="dark"] .quadrant-cell[data-q]{background:color-mix(in srgb,var(--qc) 8%,var(--card-bg));}
+[data-theme="glass"] .quadrant-cell[data-q]{background:color-mix(in srgb,var(--qc) 6%,var(--card-bg));}
 [data-theme="dark"] .quadrant-cell .cell-item, [data-theme="glass"] .quadrant-cell .cell-item,
 [data-theme="dark"] .quadrant-cell .cell-item:hover, [data-theme="glass"] .quadrant-cell .cell-item:hover{background:var(--card-bg);border:1px solid var(--border);}
+[data-theme="dark"] .quadrant-cell .cell-item{box-shadow:0 1px 3px rgba(0,0,0,.35);}
+[data-theme="glass"] .quadrant-cell .cell-item{box-shadow:0 1px 3px rgba(0,0,0,.08);}
+/* ★R275 全屏象限：回到纯净卡底，不沿用晕染 */
+body.q-fs .quadrant-cell[data-q].fs-active{background:var(--card-bg);}
 [data-theme="dark"] .quadrant-cell .cell-item.pinned, [data-theme="glass"] .quadrant-cell .cell-item.pinned,
 [data-theme="dark"] .quadrant-cell .cell-item.pinned:hover, [data-theme="glass"] .quadrant-cell .cell-item.pinned:hover{background:color-mix(in srgb,#f59e0b 14%,var(--card-bg));border-color:rgba(245,158,11,.5);}
 /* ================= ★R267 星期行底色带 + 分段胶囊「按住拖动切换」（对齐底栏手势） ================= */
@@ -18344,6 +18360,8 @@ function openQCatMenu(anchor,cur){
 /* ★R134 四象限顶部行的两个图标提成常量：顶部行改为持久节点后，模板只在建一次时用到 */
 var QCMORE_ICON='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
 var QDONE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></svg>';
+/* ★R275⑥ 格内排序切换按钮图标（时钟=按截止时间；激活态与搜索钮同款高亮） */
+var QSORT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
 /* ★R134 溢出渐隐函数由 _qEnsureTopbar 赋值（它闭包着持久的 row/more），同步阶段直接复用 */
 var _qRowFadeFn=null;
 /* ★★R134 顶部行（分类 chips + 「…」+「已完成 n」）改为**持久节点、整块只建一次**。
@@ -18361,6 +18379,7 @@ function _qEnsureTopbar(){
   tb.innerHTML='<div class="q-cat-row" id="q-cat-row"></div>'
     +'<button class="q-cat-more qcm-hide" id="q-cat-more" type="button" title="全部文件夹">'+QCMORE_ICON+'</button>'
     +'<button class="q-done-chip" id="q-done-toggle" type="button">'+QDONE_ICON+'已完成</button>'
+    +'<button class="q-s-btn" id="q-sort-btn" type="button" title="排序：置顶优先" aria-label="切换格内排序" aria-pressed="false">'+QSORT_ICON+'</button>'
     +'<button class="q-s-btn" id="search-toggle-q" type="button" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>';
   quadrantViewEl.appendChild(tb);
   var row=tb.querySelector('#q-cat-row'),more=tb.querySelector('#q-cat-more'),done=tb.querySelector('#q-done-toggle');
@@ -18403,6 +18422,14 @@ function _qEnsureTopbar(){
   /* ★R274 搜索钮是常驻持久节点，监听只在 _qEnsureTopbar 建一次（原先写在 renderQuadrant 里会每 render 叠一次监听 → 点一次触发多次 toggle 开合互抵） */
   var qs=tb.querySelector('#search-toggle-q');
   if(qs)qs.addEventListener('click',function(e){e.stopPropagation();toggleSearch();});
+  /* ★R275⑥ 格内排序切换：置顶优先 ⇄ 按截止时间（持久化 localStorage memo_q_sort），监听只绑一次 */
+  var qso=tb.querySelector('#q-sort-btn');
+  if(qso)qso.addEventListener('click',function(e){
+    e.stopPropagation();
+    var on=localStorage.getItem('memo_q_sort')==='deadline';
+    localStorage.setItem('memo_q_sort',on?'pin':'deadline');
+    render();
+  });
 }
 /* ★R134 每次 render 只同步顶部行的"状态"：chips 选中态 / 「已完成 n」计数 / 溢出渐隐。
    分类集合、名称或颜色变了才重建 chips（节点不动＝不打断用户当前的横滑位置）。 */
@@ -18431,6 +18458,24 @@ function _qSyncTopbar(chipsHtml,cat,showDone,doneTotal){
   row.setAttribute('data-on',cat);
   if(_qRowFadeFn)_qRowFadeFn();
 }
+/* ★R275⑥ 格内排序键：截止时间越早越靠前；无截止时间垫底；月任务按「当月最后一天」计；全天任务按当天结束（与 isOverdue 同口径） */
+function qDeadlineKey(m){
+  if(m.scope==='month'){
+    var _mk=m.scopeMonth||monthKeyOf(new Date(m.createdAt||Date.now()));
+    var _p=String(_mk).split('-');
+    return new Date(+_p[0],+(_p[1]||1),0,23,59,59).getTime();
+  }
+  if(!m.deadline)return Infinity;
+  var d=new Date(m.deadline);if(isNaN(d.getTime()))return Infinity;
+  return m.timeType==='allday'?dayEnd(d.getTime()):d.getTime();
+}
+function qSortList(arr,byDeadline){
+  return arr.sort(function(a,b){
+    var p=(b.pinned?1:0)-(a.pinned?1:0);if(p)return p;
+    if(byDeadline){var ka=qDeadlineKey(a),kb=qDeadlineKey(b);if(ka!==kb)return ka<kb?-1:1;}
+    return 0;
+  });
+}
 function renderQuadrant(){
   memoListEl.style.display='none';quadrantViewEl.style.display='grid';trashViewEl.style.display='none';emptyStateEl.style.display='none';
   var html='';
@@ -18439,6 +18484,7 @@ function renderQuadrant(){
   var _qCat=localStorage.getItem('memo_q_cat')||'all';
   if(_qCat!=='all'&&!categories[_qCat])_qCat='all'; /* ★R269 文件夹被删后回落 */
   var _qShowDone=localStorage.getItem('memo_q_showdone')==='1';
+  var _qSort=localStorage.getItem('memo_q_sort')==='deadline'; /* ★R275⑥ 格内排序：置顶优先(默认) / 按截止时间 */
   function _qMatch(m){return catInFilter(m.category,_qCat)&&matchSearch(m);} /* ★R269 父文件夹筛选含子文件夹 */
   var _doneTotal=memos.filter(function(m){return m.done;}).filter(_qMatch).length;
   var _chips='<button class="q-cat-chip'+(_qCat==='all'?' on':'')+'" data-cat="all" type="button">全部</button>';
@@ -18448,15 +18494,21 @@ function renderQuadrant(){
      （原实现把 topbar 拼进 html 一起 innerHTML，是 R131 闪烁的上游成因，见 _qEnsureTopbar 注释） */
   _qEnsureTopbar();
   _qSyncTopbar(_chips,_qCat,_qShowDone,_doneTotal);
+  /* ★R275⑥ 同步排序钮激活态/提示文案 */
+  var _qsb=document.getElementById('q-sort-btn');
+  if(_qsb){_qsb.classList.toggle('active',_qSort);_qsb.setAttribute('aria-pressed',_qSort?'true':'false');_qsb.title=_qSort?'排序：按截止时间（点击恢复置顶优先）':'排序：置顶优先（点击按截止时间）';}
   for(var q=0;q<4;q++){
     var qdata=QUADRANTS[q];
-    var items=memos.filter(function(m){return (m.quadrant||0)===q && !m.done;}).filter(_qMatch).sort(function(a,b){return (b.pinned?1:0)-(a.pinned?1:0);});
-    var doneItems=_qShowDone?(memos.filter(function(m){return (m.quadrant||0)===q && m.done;}).filter(_qMatch).sort(function(a,b){return (b.pinned?1:0)-(a.pinned?1:0);})):[];
+    var items=qSortList(memos.filter(function(m){return (m.quadrant||0)===q && !m.done;}).filter(_qMatch),_qSort);
+    var doneItems=_qShowDone?qSortList(memos.filter(function(m){return (m.quadrant||0)===q && m.done;}).filter(_qMatch),_qSort):[];
     var cnt=items.length+doneItems.length;
+    /* ★R275⑤ 逾期未完成条数（按当前文件夹/搜索筛选后的可见条目统计） */
+    var _od=0;for(var _oi=0;_oi<items.length;_oi++){if(isOverdue(items[_oi]))_od++;}
+    /* ★R275② 空格子（该象限一条备忘都没有）不显示清空钮；③ 空态不再渲染居中「空」字 */
+    var _qAll=0;for(var _ai=0;_ai<memos.length;_ai++){if((memos[_ai].quadrant||0)===q)_qAll++;}
     html+='<div class="quadrant-cell" data-q="'+q+'">';
-    html+='<div class="cell-header"><span class="cell-label q'+q+'">'+qdata.label+'('+cnt+')</span><span class="cell-actions"><button class="cell-fs" data-q="'+q+'" type="button" title="全屏">'+FS_ICON+'</button><button class="cell-add" data-q="'+q+'" title="新增">+</button><button class="cell-clear" data-q="'+q+'" type="button" title="清空该象限">'+TRASH_ICON+'</button></span></div>';
+    html+='<div class="cell-header"><span class="cell-label q'+q+'">'+qdata.label+'('+cnt+')</span>'+(_od?'<span class="cell-od" title="'+_od+' 条已逾期未完成">逾期 '+_od+'</span>':'')+'<span class="cell-actions"><button class="cell-fs" data-q="'+q+'" type="button" title="全屏">'+FS_ICON+'</button><button class="cell-add" data-q="'+q+'" title="新增">+</button>'+(_qAll>0?'<button class="cell-clear" data-q="'+q+'" type="button" title="清空该象限">'+TRASH_ICON+'</button>':'')+'</span></div>';
     html+='<div class="cell-items">';
-    if(items.length===0 && doneItems.length===0){html+='<div class="cell-empty">空</div>';}
     for(var i=0;i<items.length;i++){html+=createQuadrantItem(items[i],q);}
     for(var j=0;j<doneItems.length;j++){html+=createQuadrantItem(doneItems[j],q);}
     html+='</div></div>';
