@@ -318,6 +318,51 @@ body.batch-on .status-seg .filter-chip{padding:2px 6px;}
     border:1px solid color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparent);
     box-shadow:0 6px 20px rgba(0,0,0,.07);}
 }
+/* ★R282 中宽屏补丁（561~1023）：悬浮胶囊此前只在 ≤560 与 ≥1024 各写了一份，中间这档整体掉回基础档
+   → ⋯ 变 30×30/8px 方钮、状态胶囊透明且 margin-right:auto 靠左、筛选条还是旧的 30px 小方块。
+   这里补齐第三份（与手机同口径：36 圆钮 + 绝对居中状态胶囊 + 34 胶囊筛选条），三档视觉连续。
+   注意：≤380/≤340 是给手机缩号的，这一档最窄 561，沿用 36 不用收口。 */
+@media (min-width:561px) and (max-width:1023px){
+  .container .header{position:relative;height:50px;margin-bottom:4px;gap:8px;padding:0;}
+  .container .header .header-actions{display:contents;}
+  .container .header .header-actions .btn-icon,
+  .container .header .header-actions .more-wrap-h{
+    width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:none;
+    background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);
+    color:var(--text);display:flex;align-items:center;justify-content:center;}
+  .container .header .header-actions .more-wrap-h .btn-icon{border-radius:50%;box-shadow:none;}
+  .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
+  .container .header .header-actions .more-wrap-h{margin-left:auto;order:4;}
+  .container .header .status-seg{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);order:2;
+    flex:0 0 auto;margin:0;min-width:0;max-width:calc(100% - 92px);justify-content:center;
+    background:var(--card-bg);border:1px solid var(--border);border-radius:999px;
+    padding:2px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.07);
+    --seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+  .container .header .status-seg .filter-chip{
+    flex:0 0 auto;height:30px;padding:0 10px;font-size:12.5px;font-weight:500;
+    color:var(--text-secondary);background:transparent;border:none;box-shadow:none;
+    border-radius:999px;justify-content:center;}
+  .container .header .status-seg .filter-chip.active{
+    background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
+  .container .header .status-seg .filter-chip .count{font-size:11px;margin-left:0;opacity:.65;}
+  .container .header .top-view-title{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    min-width:120px;padding:0 24px;height:36px;line-height:36px;text-align:center;
+    font-size:16px;background:var(--card-bg);border:1px solid var(--border);
+    border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
+  body.batch-on .container .header .status-seg{display:none;}
+  body.batch-on .container .header #app-sub{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    min-width:140px;padding:0 24px;height:36px;line-height:36px;text-align:center;
+    font-size:15px;font-weight:700;border-radius:999px;
+    background:color-mix(in srgb,var(--color-primary,#6366f1) 12%,var(--card-bg));
+    border:1px solid color-mix(in srgb,var(--color-primary,#6366f1) 28%,transparent);
+    box-shadow:0 6px 20px rgba(0,0,0,.07);}
+  #filterBar{gap:8px;}
+  #filterBar .select-trigger{height:34px;padding:0 11px;border-color:transparent;border-radius:999px;
+    box-shadow:0 4px 14px rgba(0,0,0,.06);font-size:12px;color:var(--text);}
+}
 @media (max-width:400px){
   /* ★R264 原「400~560 放大到 40/44」档已整块删除：同一套 38 通吃，滑块与胶囊不再分两种尺寸。
      ≤400 只保留内距与字号收口，圆钮尺寸不再往回缩（原先 34/32 会让胶囊比圆钮高出 6~8px） */
