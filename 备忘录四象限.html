@@ -4468,7 +4468,7 @@ body.drawer-open{overflow:hidden;}
   .side-drawer{width:248px;transform:none;z-index:60;box-shadow:none;transition:none;padding-top:16px;}
   .drawer-mask{display:none;}
   #drawer-btn{display:none;}
-  /* 顶栏：与手机同款「状态胶囊 + 圆钮 ⋯」，胶囊靠左（左侧无按钮，绝对居中会孤立） */
+  /* 顶栏：与手机/中宽屏同款「状态胶囊 + 右侧圆钮 ⋯」，★R283 胶囊也绝对居中于内容列（原靠左，宽屏下与手机/平板不一致） */
   .container .header{position:relative;height:50px;margin-bottom:4px;gap:8px;padding:0;}
   .container .header .header-actions{display:contents;}
   .container .header .header-actions .btn-icon,
@@ -4476,8 +4476,9 @@ body.drawer-open{overflow:hidden;}
     background:var(--card-bg);box-shadow:0 4px 14px rgba(0,0,0,.08);color:var(--text);display:flex;align-items:center;justify-content:center;}
   .container .header .header-actions .btn-icon svg{width:17px;height:17px;}
   .container .header .header-actions .more-wrap-h{margin-left:auto;order:4;}
-  /* ★R281 补齐 ≥1024 的指示条变量：此档 active 也是 --nav-pill-bg 白胶囊（原来漏了 → 拖动/滑行滑块是主色，对不上） */
-  .container .header .status-seg{position:relative;left:auto;top:auto;transform:none;order:2;flex:0 0 auto;margin:0;min-width:0;max-width:none;
+  /* ★R281 补齐 ≥1024 的指示条变量；★R283 改为绝对居中（与 ≤1023 三档同一口径），右侧 ⋯ 仍 margin-left:auto 贴右，
+     max-width 预留圆钮位避免重叠。position:absolute → 自身是 .seg-ind 的包含块，滑行/拖动指示条仍定位在胶囊内。 */
+  .container .header .status-seg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);order:2;flex:0 0 auto;margin:0;min-width:0;max-width:calc(100% - 64px);justify-content:center;
     --seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);
     background:var(--card-bg);border:1px solid var(--border);border-radius:999px;padding:2px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.07);}
   .container .header .status-seg .filter-chip{flex:0 0 auto;height:30px;padding:0 12px;font-size:12px;font-weight:500;color:var(--text-secondary);background:transparent;border:none;box-shadow:none;border-radius:999px;}
@@ -22288,7 +22289,6 @@ function bindSegDrag(seg,itemSel){
   seg.addEventListener('pointerdown',function(e){
     if(e.button!=null&&e.button!==0)return;
     if(st||timer)return;
-    killAnim(); /* 点击滑行中按下 → 先收掉滑行态再起拖 */
     var it=e.target&&e.target.closest?e.target.closest(itemSel):null;
     if(!it||!seg.contains(it))return;
     var list=items(),idx=list.indexOf(it);
@@ -22296,38 +22296,29 @@ function bindSegDrag(seg,itemSel){
     var sr=seg.getBoundingClientRect(),r=it.getBoundingClientRect();
     var first=list[0].getBoundingClientRect(),last=list[list.length-1].getBoundingClientRect();
     var ox=sr.left+seg.clientLeft,oy=sr.top+seg.clientTop;
-    st={it:it,list:list,hot:it,x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false,
+    /* ★R283 按下只记录、不起任何视觉、不捕获指针：纯点击交给原生 click（立即切换，零延迟、连点不再被吞），
+       位移由 click 冒泡里的滑行接手；横向拖过阈值才在 pointermove 里转入拖动模式。
+       （R281 的「按下即滑行 + 拦 click + 310ms 后代点」会让切换延迟约 300ms，且等待期内再点会被 _dragSuppress 吞掉。） */
+    st={it:it,list:list,hot:it,x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false,pid:e.pointerId,
         ox:ox,oy:oy,baseL:r.left-ox,baseT:r.top-oy,firstL:first.left-ox,lastR:last.right-ox,
-        w:r.width,h:r.height,top:r.top-oy,t0:performance.now(),slideMs:SLIDE_MS,slid:false};
-    try{if(seg.setPointerCapture)seg.setPointerCapture(e.pointerId);}catch(err){}
-    var o=ensureInd();
-    o.style.top=st.top+'px';o.style.height=st.h+'px';o.style.opacity='1';
-    o.style.transition='none';o.style.transform='translate(0px,0px)';
-    /* 按下的不是当前选中项 → 滑块从旧选中项的位置滑过来（轻点也有连续位移，不再原地闪现） */
-    var old=null;
-    for(var j=0;j<list.length;j++)if(list[j].classList.contains('active'))old=list[j];
-    if(old&&old!==it&&itemSel!=='.cal-mode-btn'){ /* 日历条每次切换都重建 DOM，滑行做不了，只在常驻的状态胶囊上启用 */
-      var a=old.getBoundingClientRect();
-      st.slid=true;
-      o.style.left=(a.left-ox)+'px';o.style.width=a.width+'px';
-      void o.offsetWidth;
-      o.style.transition='transform '+SLIDE_MS+'ms cubic-bezier(.34,1.22,.64,1),width '+SLIDE_MS+'ms cubic-bezier(.34,1.22,.64,1)';
-      o.style.transform='translate('+(r.left-a.left)+'px,0px)';o.style.width=r.width+'px';
-    }else{
-      o.style.left=st.baseL+'px';o.style.width=st.w+'px';
-    }
-    seg.classList.add('seg-drag');
-    setHot(list,it);
+        w:r.width,h:r.height,top:r.top-oy};
   });
   seg.addEventListener('pointermove',function(e){
     if(!st)return;
     var dx=e.clientX-st.x,dy=e.clientY-st.y;
     if(!st.moved){
       if(Math.abs(dx)<3&&Math.abs(dy)<3)return;
-      if(Math.abs(dy)>Math.abs(dx)+2){seg._dragSuppress=Date.now()+400;stop();return;}   /* 竖向：让页面滚，不抢 */
+      if(Math.abs(dy)>Math.abs(dx)+2){stop();return;}   /* 竖向：让页面滚，不抢（未进入拖动，不设 suppress，原生 click 照常） */
       st.moved=true;
-      /* 真拖动：掐掉滑行过渡，指示条重新锚回按压项，之后纯跟手 */
-      if(ind){ind.style.transition='none';ind.style.left=st.baseL+'px';ind.style.top=st.top+'px';ind.style.width=st.w+'px';ind.style.transform='translate(0px,0px)';}
+      /* ★R283 进入拖动才起视觉：此刻才捕获指针 + 显示指示条 + 摘 active 底色 → 拖动与点击两条路彻底分开 */
+      killAnim();
+      try{if(seg.setPointerCapture&&st.pid!=null)seg.setPointerCapture(st.pid);}catch(err){}
+      var o0=ensureInd();
+      o0.style.transition='none';o0.style.transform='translate(0px,0px)';
+      o0.style.left=st.baseL+'px';o0.style.top=st.top+'px';o0.style.width=st.w+'px';o0.style.height=st.h+'px';
+      o0.style.opacity='1';
+      seg.classList.add('seg-drag');
+      setHot(st.list,st.it);
     }
     st.lastX=e.clientX;
     var under=null;
@@ -22344,6 +22335,7 @@ function bindSegDrag(seg,itemSel){
   },{passive:true});
   function release(){
     if(!st||timer)return;
+    if(!st.moved){st=null;return;}   /* ★R283 纯点击：不拦 click、不设 _dragSuppress、不排队 → 原生 click 立即切换 */
     var cur=st,list=cur.list,best=list[0],bd=1e9;
     for(var i=0;i<list.length;i++){
       var rr=list[i].getBoundingClientRect(),d=Math.abs((rr.left+rr.right)/2-cur.lastX);
@@ -22352,21 +22344,15 @@ function bindSegDrag(seg,itemSel){
     var sr=seg.getBoundingClientRect(),tr=best.getBoundingClientRect();
     cur.target=best;
     seg._dragSuppress=Date.now()+500;
-    var wait=0;
-    if(cur.moved){
-      var snap=(tr.left-(sr.left+seg.clientLeft))-cur.baseL;
-      if(ind){ind.style.transition='transform .16s cubic-bezier(.22,.61,.36,1),width .16s cubic-bezier(.22,.61,.36,1)';ind.style.transform='translate('+snap+'px,0px)';ind.style.width=tr.width+'px';}
-      wait=170;
-    }else if(cur.slid){
-      /* 轻点：让按下时起步的滑行自己走完再交接（原来 170ms 硬切会把滑行截断 → 跳一下） */
-      wait=Math.max(0,cur.slideMs+30-(performance.now()-cur.t0));
-    }
+    var snap=(tr.left-(sr.left+seg.clientLeft))-cur.baseL;
+    if(ind){ind.style.transition='transform .16s cubic-bezier(.22,.61,.36,1),width .16s cubic-bezier(.22,.61,.36,1)';ind.style.transform='translate('+snap+'px,0px)';ind.style.width=tr.width+'px';}
     setHot(list,best);
     timer=setTimeout(function(){
       var tgt=cur.target;
+      timer=0;
       seg._dragSuppress=0;
       handoff(tgt);
-    },wait);
+    },170);
   }
   seg.addEventListener('pointerup',function(){release();});
   seg.addEventListener('pointercancel',function(){
@@ -22378,8 +22364,9 @@ function bindSegDrag(seg,itemSel){
   seg.addEventListener('click',function(e){
     if(seg._dragSuppress&&Date.now()<seg._dragSuppress){e.stopPropagation();e.preventDefault();}
   },true);
-  /* 键盘/脚本触发的 click（没有 pointer 事件）也走滑行：capture 先记切换前的 active，冒泡阶段滑完再交接 */
-  seg.addEventListener('click',function(){seg._segOld=seg.querySelector(itemSel+'.active');},true);
+  /* 点击（含脚本/键盘触发）滑行：capture 先记切换前的 active 及其「选中态」矩形（切换后它变未选中，宽度略窄），
+     冒泡阶段从该矩形滑到新 active 再同帧交接。★R283 这条路径现在是点击的主路径（原生 click 先生效，不延迟）。 */
+  seg.addEventListener('click',function(){var o=seg.querySelector(itemSel+'.active');seg._segOld=o;seg._segOldR=o?o.getBoundingClientRect():null;},true);
   seg.addEventListener('click',function(){
     if(seg._skipSlide){seg._skipSlide=false;return;}
     if(!seg.isConnected)return;
@@ -22387,7 +22374,7 @@ function bindSegDrag(seg,itemSel){
     for(var i=0;i<list.length;i++)if(list[i].classList.contains('active'))now=list[i];
     if(!old||!now||old===now||!old.isConnected||!now.isConnected)return;
     var sr=seg.getBoundingClientRect(),ox=sr.left+seg.clientLeft,oy=sr.top+seg.clientTop;
-    var a=old.getBoundingClientRect(),b=now.getBoundingClientRect();
+    var a=seg._segOldR||old.getBoundingClientRect(),b=now.getBoundingClientRect();
     if(!a.width||!b.width)return;
     var o=ensureInd();
     var curL=null,curW=0;
