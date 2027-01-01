@@ -25,14 +25,13 @@ html.desktop .dsk-sep{height:1px;background:var(--border);margin:4px 2px;}
 /* ★R288 贴边收起态不再由页面画便签条：壳改用一个独立的透明小窗（desktop/renderer/dock.html），
    真圆角 + 真阴影 + 无滚动条（旧做法把主窗口缩成 46×140，方角窗会切掉圆角、8px 常显滚动条还会变成一根“进度条”）。
    页面只负责：把主题上报给壳（reportTheme）+ 接收便签窗转发回来的动作（onDockAction）。 */
-/* ★R286 窗口控制三键（右上角）：最小化 / 最大化还原 / 退出；三键顺序永远排在顶栏 flex 最末 */
+/* ★R286/R290 窗口控制两键（右上角）：最小化 / 退出（R290 去掉最大化按钮并禁用窗口最大化）；顺序永远排在顶栏 flex 最末 */
 html.desktop .win-ctl{display:flex;align-items:center;gap:2px;margin-left:2px;order:99;flex:0 0 auto;-webkit-app-region:no-drag;}
 html.desktop .win-ctl button{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
 html.desktop .win-ctl button:hover{background:var(--hover-bg);color:var(--text);}
 html.desktop .win-ctl #wc-close:hover{background:#ef4444;color:#fff;}
 html.desktop .win-ctl button svg{width:15px;height:15px;display:block;}
 @media (max-width:1023px){
-  html.desktop #wc-max{display:none;}
   html.desktop .container .header .status-seg{left:calc(50% - 34px);max-width:calc(100% - 230px);}
   html.desktop .container .header .top-view-title{left:calc(50% - 34px);max-width:calc(100% - 230px);}
 }
@@ -14441,7 +14440,7 @@ function initDesktopChrome(){
     if(k==='add'){try{addMemo();}catch(_){}}
     else if(k==='search'){try{toggleSearch(true);}catch(_){}}
   });}catch(_){}
-  /* ⑤ 窗口控制三键（R286）：最小化 / 最大化还原 / 退出。无框窗没有系统 ×；× 直接退出程序（数据实时落库），
+  /* ⑤ 窗口控制两键（R286 起，R290 去最大化）：最小化 / 退出。无框窗没有系统 ×；× 直接退出程序（数据实时落库），
       想常驻后台的“隐藏到托盘”仍在 ⋯ 菜单与托盘右键里。 */
   var hdEl=document.querySelector('.container .header')||document.querySelector('.header');
   if(hdEl&&!document.getElementById('winCtl')){
@@ -14452,7 +14451,6 @@ function initDesktopChrome(){
       b.addEventListener('click',click);wc.appendChild(b);
     };
     wm('wc-min','<path d="M5 12h14"/>','最小化',function(){try{B.minimize();}catch(_){}});
-    wm('wc-max','<rect x="6" y="6" width="12" height="12" rx="1.5"/>','最大化 / 还原',function(){try{B.toggleMaximize();}catch(_){}});
     wm('wc-close','<path d="M6 6l12 12M18 6L6 18"/>','退出',function(){try{B.quit();}catch(_){}});
     hdEl.appendChild(wc);
   }
