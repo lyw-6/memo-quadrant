@@ -40,8 +40,9 @@ html.desktop .win-ctl button svg{width:15px;height:15px;display:block;}
   html.desktop .container .header .status-seg{max-width:calc(100% - 300px);}
 }
 /* ★★R287 桌面顶栏差异化：不套手机端「白圆悬浮钮 + 绝对居中大胶囊」，改原生桌面工具栏。
-   全宽度（含 361px 最小窗）统一 30×30 方角透明钮 + hover 底色，胶囊流式靠左、右侧工具组紧贴窗口三键；
-   桌面设置唯一入口＝顶栏齿轮 #dsk-settings（⋯ 菜单里的设置项在桌面隐藏）。
+   全宽度（含 361px 最小窗）统一 30×30 方角透明钮 + hover 底色，胶囊流式靠左、右侧工具组紧贴窗口三键。
+   ★R289 桌面只留**一个** ⋯ 按钮：设置项回到 ⋯ 菜单里（早期 R287 曾额外注入一颗顶栏齿轮，
+   齿轮+⋯ 两个按钮并排既重复又占位，用户要求合并成一个）。
    选择器带 html.desktop 前缀，特异性压过三档媒体查询里的 .container .header ...，不用 !important。 */
 html.desktop .container .header{height:48px;gap:4px;padding:0 8px;margin-bottom:6px;}
 html.desktop .container .header .header-actions{display:contents;}
@@ -76,7 +77,7 @@ html.desktop .container .header .top-view-title{
 html.desktop body.batch-on .container .header #app-sub{
   position:static;left:auto;top:auto;transform:none;min-width:0;padding:0 8px;font-size:13px;
   background:transparent;border:0;box-shadow:none;}
-html.desktop #headerMore #settings-btn{display:none;}
+/* ★R289 桌面 ⋯ 菜单保留「设置」项（早期 R287 曾把它隐藏并另加顶栏齿轮，现合并回一个按钮） */
 /* ★R286 卡片右键菜单（桌面替代手机左滑手势；动作全部复用 H5 原函数） */
 html.desktop #dskCtxMenu{position:fixed;z-index:2147483200;min-width:156px;padding:5px;border-radius:12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 12px 32px rgba(15,23,42,.2);display:flex;flex-direction:column;gap:1px;}
 html.desktop #dskCtxMenu button{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;font-family:inherit;text-align:left;cursor:pointer;}
@@ -85,6 +86,14 @@ html.desktop #dskCtxMenu button.danger{color:#dc2626;}
 html.desktop #dskCtxMenu button svg{width:15px;height:15px;flex:0 0 auto;color:var(--text-secondary);}
 html.desktop #dskCtxMenu button.danger svg{color:#dc2626;}
 html.desktop #dskCtxMenu .dsk-ctx-sep{height:1px;background:var(--border);margin:3px 6px;}
+/* ★R289 悬停快捷按钮浮层（单个 fixed 节点跟随后停条目，不进卡片 DOM）+ 四象限多选描边 */
+html.desktop #dskHoverBar{position:fixed;z-index:2147483100;display:none;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 6px 18px rgba(15,23,42,.16);}
+html.desktop #dskHoverBar.show{display:flex;}
+html.desktop #dskHoverBar button{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+html.desktop #dskHoverBar button:hover{background:var(--hover-bg);color:var(--text);}
+html.desktop #dskHoverBar button.danger:hover{background:#fee2e2;color:#dc2626;}
+html.desktop #dskHoverBar button svg{width:15px;height:15px;display:block;}
+html.desktop .cell-item.dsk-selected{outline:2px solid var(--color-primary,#6366f1);outline-offset:-2px;}
 :root {
   --bg:#f4f6f9; --card-bg:#fff; --text:#1a1a2e; --text-secondary:#6b7280; --text-tertiary:#707a8a; --ov-solid-bg:#fff;
   --border:#e5e7eb; --shadow:0 1px 3px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.06);
@@ -14376,8 +14385,14 @@ function initDesktopChrome(){
       var t=document.getElementById(id+'-tail');if(t)t.textContent=on?txtOn:txtOff;
     };
     set('dsk-pin','已置顶','关',!!s.pinned);
-    set('dsk-edge','已开启','关',!!s.edgeHide);
     set('dsk-widget','已开启','关',!!s.widget);
+    /* ★R289 贴边隐藏三态：关 / 已开启（真贴边，鼠标移开即收）/ 未贴边（开关开着但窗口没靠边，不会收） */
+    var _eb=document.getElementById('dsk-edge');
+    if(_eb){
+      _eb.classList.toggle('active',!!s.edgeHide);
+      var _et=document.getElementById('dsk-edge-tail');
+      if(_et)_et.textContent=!s.edgeHide?'关':(s.edgeNear?'已开启':'未贴边');
+    }
   };
   try{var pr=B.getState();if(pr&&pr.then)pr.then(applyDskState,function(){});}catch(_){}
   try{B.onState(applyDskState);}catch(_){}
@@ -14441,17 +14456,7 @@ function initDesktopChrome(){
     wm('wc-close','<path d="M6 6l12 12M18 6L6 18"/>','退出',function(){try{B.quit();}catch(_){}});
     hdEl.appendChild(wc);
   }
-  /* ★R287 桌面设置入口独立到顶栏齿轮（⋯ 菜单里的设置项在桌面隐藏）：少点一层、与三键同族方钮。
-     点击复用原 #settings-btn 的 handler，手机/APK 的「⋯→设置」路径完全不受影响。 */
-  if(hdEl&&!document.getElementById('dsk-settings')){
-    var sbtn=document.createElement('button');
-    sbtn.type='button';sbtn.id='dsk-settings';sbtn.className='btn-icon dsk-settings';
-    sbtn.title='设置';sbtn.setAttribute('aria-label','设置');
-    sbtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-    sbtn.addEventListener('click',function(){var sb=document.getElementById('settings-btn');if(sb)sb.click();});
-    var acts=hdEl.querySelector('.header-actions');
-    if(acts)acts.appendChild(sbtn);else hdEl.appendChild(sbtn);
-  }
+  /* ★R289 桌面设置入口合并回 ⋯ 菜单（R287 曾另加顶栏齿轮 #dsk-settings，齿轮+⋯ 两个按钮并排重复，已移除）。 */
   /* ⑥ 卡片右键菜单（R286）：桌面没有左滑手势，右键直接给常用动作；动作全部调 H5 原函数，行为与左滑条一致。
       编辑态/输入框内的右键不拦（留给原生复制粘贴菜单）。 */
   var ctxEl=null;
@@ -14522,6 +14527,110 @@ function initDesktopChrome(){
       document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#settings-btn'))setTimeout(fillBk,200);},true);
       fillBk();
     }
+  }catch(_){}
+  /* ⑧ ★R289 悬停快捷按钮：桌面没有左滑手势，鼠标停在卡片上就在右上角浮出 完成 / 置顶 / 编辑 / 删除。
+      只建**一个** fixed 浮层跟着当前悬停条目走，不往每张卡里插 DOM（列表有虚拟滚动、每次 render 都重建）。 */
+  try{
+    var hb=document.createElement('div');hb.id='dskHoverBar';
+    var _hbIco='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+    var _hbBtn=function(act,title,path,danger){
+      return '<button type="button" data-act="'+act+'" title="'+title+'"'+(danger?' class="danger"':'')+'>'+_hbIco+path+'</svg></button>';
+    };
+    hb.innerHTML=_hbBtn('done','完成 / 取消完成','<polyline points="20 6 9 17 4 12"/>')+
+      _hbBtn('pin','置顶 / 取消置顶','<path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l2.4 2.4H6.6z"/>')+
+      _hbBtn('edit','全屏编辑','<path d="M4 20h4L19 9l-4-4L4 16v4z"/>')+
+      _hbBtn('del','删除','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',true);
+    document.body.appendChild(hb);
+    var _hbItem=null,_hbT=null;
+    var hbHide=function(ms){
+      if(_hbT)clearTimeout(_hbT);
+      _hbT=setTimeout(function(){hb.classList.remove('show');_hbItem=null;},ms==null?160:ms);
+    };
+    var hbShow=function(it){
+      if(!it||!document.body.contains(it))return;
+      if(document.body.classList.contains('batch-on')){hb.classList.remove('show');return;} /* 批量模式下不打扰 */
+      if(it.classList.contains('q-editing')||it.querySelector('textarea,[contenteditable="true"]')){hb.classList.remove('show');return;}
+      _hbItem=it;
+      hb.classList.add('show');
+      var r=it.getBoundingClientRect(),w=hb.offsetWidth,h=hb.offsetHeight;
+      var left=Math.max(6,Math.min(r.right-w-8,window.innerWidth-w-6));
+      var top=Math.max(6,r.top+4);
+      if(top+h>r.bottom)top=Math.max(6,r.bottom-h-4);
+      hb.style.left=Math.round(left)+'px';hb.style.top=Math.round(top)+'px';
+    };
+    document.addEventListener('mouseover',function(e){
+      var t=e.target;if(!t||!t.closest)return;
+      if(t.closest('#dskHoverBar')){if(_hbT)clearTimeout(_hbT);return;}
+      var it=t.closest('.memo-item,.cell-item');
+      if(it){if(_hbT)clearTimeout(_hbT);hbShow(it);}
+      else hbHide();
+    });
+    hb.addEventListener('click',function(e){
+      var b=e.target.closest?e.target.closest('button[data-act]'):null;
+      if(!b||!_hbItem)return;
+      e.preventDefault();e.stopPropagation();
+      var id=_hbItem.getAttribute('data-id'),act=b.getAttribute('data-act');
+      hb.classList.remove('show');_hbItem=null;
+      if(!id)return;
+      try{
+        if(act==='done')toggleDone(id);
+        else if(act==='pin')togglePin(id);
+        else if(act==='del')softDeleteMemo(id);
+        else if(act==='edit')openFullEdit(id);
+      }catch(_){}
+    });
+    var hbOff=function(){if(_hbT)clearTimeout(_hbT);hb.classList.remove('show');_hbItem=null;};
+    document.addEventListener('scroll',hbOff,true);
+    window.addEventListener('resize',hbOff);
+    window.addEventListener('blur',hbOff);
+  }catch(_){}
+  /* ⑨ ★R289 桌面多选：Ctrl/⌘+点击 增减一条；Shift+点击 从上一条起连选；Ctrl+A 全选；Delete 删除所选。
+      选中即自动进批量模式（复用既有底部批量栏，不另造一套 UI）。 */
+  try{
+    var _dskLastSel=null;
+    var dskBatch=function(){if(!batchEnabled&&typeof window.toggleBatchMode==='function'){try{window.toggleBatchMode(true);}catch(_){}}};
+    var dskSelSync=function(){
+      var els=document.querySelectorAll('.cell-item[data-id]');
+      for(var i=0;i<els.length;i++)els[i].classList.toggle('dsk-selected',selectedIds.has(els[i].getAttribute('data-id')));
+    };
+    var dskIds=function(){
+      var els=document.querySelectorAll('.memo-item[data-id],.cell-item[data-id]'),out=[];
+      for(var i=0;i<els.length;i++){var id=els[i].getAttribute('data-id');if(id&&out.indexOf(id)<0)out.push(id);}
+      return out;
+    };
+    document.addEventListener('click',function(e){
+      if(!(e.ctrlKey||e.metaKey||e.shiftKey))return;
+      var t=e.target;if(!t||!t.closest)return;
+      if(t.closest('[contenteditable="true"],input,textarea,select'))return;
+      var it=t.closest('.memo-item,.cell-item');if(!it)return;
+      var id=it.getAttribute('data-id');if(!id)return;
+      e.preventDefault();e.stopPropagation();   /* 带修饰键的点击不进入编辑/勾选 */
+      dskBatch();
+      if(e.shiftKey&&_dskLastSel){
+        var ids=dskIds(),a=ids.indexOf(_dskLastSel),b=ids.indexOf(id);
+        if(a>-1&&b>-1){
+          var lo=Math.min(a,b),hi=Math.max(a,b);
+          for(var i=lo;i<=hi;i++){if(!selectedIds.has(ids[i]))toggleSelect(ids[i]);}
+        }else toggleSelect(id);
+      }else{toggleSelect(id);_dskLastSel=id;}
+      dskSelSync();
+    },true);
+    document.addEventListener('keydown',function(e){
+      var t=e.target;
+      if(t&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT'||t.tagName==='SELECT'||t.isContentEditable))return;
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key||'').toLowerCase()==='a'){
+        var ids=dskIds();if(!ids.length)return;
+        e.preventDefault();e.stopPropagation();
+        dskBatch();
+        for(var i=0;i<ids.length;i++){if(!selectedIds.has(ids[i]))toggleSelect(ids[i]);}
+        dskSelSync();
+        return;
+      }
+      if(e.key==='Delete'&&selectedIds.size>0){
+        e.preventDefault();e.stopPropagation();   /* 抢在 kbCursorId 的单条 Delete 之前 */
+        if(currentView==='trash')batchPermanentDeleteSelected();else batchDeleteSelected();
+      }
+    },true);
   }catch(_){}
 }
 /* ★★R259 到期系统提醒（APK）：WebView 不实现 Web Notification API（window.Notification === undefined），
