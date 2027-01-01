@@ -43,7 +43,15 @@ html.desktop .win-ctl button svg{width:15px;height:15px;display:block;}
    ★R289 桌面只留**一个** ⋯ 按钮：设置项回到 ⋯ 菜单里（早期 R287 曾额外注入一颗顶栏齿轮，
    齿轮+⋯ 两个按钮并排既重复又占位，用户要求合并成一个）。
    选择器带 html.desktop 前缀，特异性压过三档媒体查询里的 .container .header ...，不用 !important。 */
-html.desktop .container .header{height:48px;gap:4px;padding:0 8px;margin-bottom:6px;}
+/* ★R292 桌面顶栏顶到窗口上沿：去掉 body 顶部 12/20px 死空白与 .container 顶部 padding（原来两层透明空档叠在 48px
+   透明顶栏上方，看上去像顶栏上面多了一条宽空带，而且那片 body 内边距没有 -webkit-app-region:drag，鼠标按上去拖不动窗口）。
+   现在顶栏自带工具栏底色与 1px 底部分隔线，上沿直接贴窗口顶边（上方不再有空条，整条顶栏都能按住拖窗）。
+   提醒横幅显示时（rb-on）仍按横幅高度让位并额外加 12px 顶边距，避免 fixed top:10px 的横幅压到顶栏。 */
+html.desktop body{padding-top:0;}
+html.desktop .container,
+html.desktop body.top-toolbar-off .container{padding-top:0;}
+html.desktop body.rb-on .container .header{margin-top:calc(var(--rb-h,50px) + 12px);}
+html.desktop .container .header{height:48px;gap:4px;padding:0 8px;margin-bottom:6px;background:var(--card-bg,#fff);box-shadow:0 1px 0 var(--border);}
 html.desktop .container .header .header-actions{display:contents;}
 html.desktop .container .header #drawer-btn,
 html.desktop .container .header .header-actions .btn-icon,
