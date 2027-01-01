@@ -22,6 +22,27 @@ html.desktop ::-webkit-scrollbar-thumb{background:rgba(120,126,150,.34);border-r
 html.desktop ::-webkit-scrollbar-thumb:hover{background:rgba(120,126,150,.55);border:2px solid transparent;background-clip:padding-box;}
 html.desktop body{overscroll-behavior:none;}
 html.desktop .dsk-sep{height:1px;background:var(--border);margin:4px 2px;}
+/* ★R285 贴边收起后的便签工具条：壳把窗口滑到只露 46px 竖条（EDGE_STRIP）并广播 edgeCollapsed=true，
+   页面切 html.edge-collapse——主容器与浮层藏掉（visibility 保布局，展开零闪烁），只显示这根可点击的竖条：
+   ＋ 新建（展开并进编辑）/ 搜索（展开并开搜索条）/ 展开。左贴边镜像到窗口左缘（edge-left）。
+   宽度对齐：padding4×2+按钮36+边框2 = 46 = EDGE_STRIP；圆角/阴影都朝屏内一侧。 */
+html.desktop #edgeDock{display:none;position:fixed;top:50%;transform:translateY(-50%);right:0;z-index:2147483000;flex-direction:column;gap:6px;padding:4px;border-radius:12px 0 0 12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:-6px 0 22px rgba(15,23,42,.16);}
+html.desktop.edge-collapse #edgeDock{display:flex;}
+html.desktop.edge-collapse.edge-left #edgeDock{right:auto;left:0;border-radius:0 12px 12px 0;box-shadow:6px 0 22px rgba(15,23,42,.16);}
+html.desktop.edge-collapse .container,
+html.desktop.edge-collapse #bottomNav,
+html.desktop.edge-collapse #searchBar,
+html.desktop.edge-collapse #fabAdd,
+html.desktop.edge-collapse #sideDrawer,
+html.desktop.edge-collapse #drawerMask,
+html.desktop.edge-collapse #settings-panel,
+html.desktop.edge-collapse #headerMore,
+html.desktop.edge-collapse #summaryModal,
+html.desktop.edge-collapse #compact-pill,
+html.desktop.edge-collapse #toast{visibility:hidden;}
+html.desktop #edgeDock button{width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+html.desktop #edgeDock button:hover{background:var(--hover-bg);}
+html.desktop #edgeDock button svg{width:20px;height:20px;display:block;}
 :root {
   --bg:#f4f6f9; --card-bg:#fff; --text:#1a1a2e; --text-secondary:#6b7280; --text-tertiary:#707a8a; --ov-solid-bg:#fff;
   --border:#e5e7eb; --shadow:0 1px 3px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.06);
@@ -14307,6 +14328,9 @@ function initDesktopChrome(){
   }
   var applyDskState=function(s){
     dskState=s||{};
+    /* ★R285 收起态镜像到 html 类：edge-collapse 显示便签工具条、edge-left 决定 dock 靠窗口哪一侧 */
+    document.documentElement.classList.toggle('edge-collapse',!!(s&&s.edgeCollapsed));
+    document.documentElement.classList.toggle('edge-left',!!(s&&s.edgeSide==='left'));
     var set=function(id,txtOn,txtOff,on){
       var b=document.getElementById(id);if(!b)return;
       b.classList.toggle('active',!!on);
@@ -14347,6 +14371,21 @@ function initDesktopChrome(){
       if(stb)stb.click();
     }
   },true);
+  /* ④ 贴边收起态的便签工具条（R285）：壳把窗口滑到只露 46px（EDGE_STRIP）并广播 edgeCollapsed=true →
+      applyDskState 切 html.edge-collapse 显示 #edgeDock。收起态不再 hover 自动滑出（否则按钮点不到），
+      三个按钮都先经 desktop:expand-edge 唤出窗口再动作：＋新建（展开后自动进编辑）/ 搜索 / 展开。 */
+  if(!document.getElementById('edgeDock')){
+    var dock=document.createElement('div');dock.id='edgeDock';
+    var dico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+    var dmk=function(id,path,title,click){
+      var b=document.createElement('button');b.type='button';b.id=id;b.title=title;b.setAttribute('aria-label',title);
+      b.innerHTML=dico+path+'</svg>';b.addEventListener('click',click);dock.appendChild(b);
+    };
+    dmk('dock-add','<path d="M12 5v14M5 12h14"/>','新建备忘',function(){try{addMemo();}catch(_){}try{B.expandEdge();}catch(_){}});
+    dmk('dock-search','<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>','搜索',function(){try{B.expandEdge();}catch(_){}try{toggleSearch(true);}catch(_){}});
+    dmk('dock-expand','<path d="M4 10V4h6M20 14v6h-6M4 4l6.5 6.5M20 20l-6.5-6.5"/>','展开',function(){try{B.expandEdge();}catch(_){}});
+    document.body.appendChild(dock);
+  }
 }
 /* ★★R259 到期系统提醒（APK）：WebView 不实现 Web Notification API（window.Notification === undefined），
    H5 侧 _notifySystem 在 APK 里恒早退 ⇒ 到期提醒在 APP 里完全没有。改为原生 AlarmManager 定时 + NotificationManager：
