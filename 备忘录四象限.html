@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="sopPuULO9aFEsLhkribpE4">
 <title>四象限备忘录</title>
 <style>
+/* ★★R284 桌面壳（Electron）：仅 html.desktop 生效（由 initDesktopChrome 在检测到 window.DesktopBridge 时加类），
+   浏览器 / APK 零影响。
+   · 顶栏空白处 = 窗口拖拽区（-webkit-app-region 只有 Electron/Chromium 壳体认，普通浏览器解析后无副作用）；
+   · 交互控件显式 no-drag（chips / 图标钮 / 下拉菜单），否则点不动；
+   · 细滚动条（8px，桌面常显）+ 禁整页回弹；⋯ 菜单里的桌面分组分隔线。 */
+html.desktop .header{-webkit-app-region:drag;}
+html.desktop .header button,
+html.desktop .header .filter-chip,
+html.desktop .header .status-seg,
+html.desktop .header .more-wrap-h,
+html.desktop .header .header-more{-webkit-app-region:no-drag;}
+html.desktop ::-webkit-scrollbar{width:8px;height:8px;}
+html.desktop ::-webkit-scrollbar-track{background:transparent;}
+html.desktop ::-webkit-scrollbar-thumb{background:rgba(120,126,150,.34);border-radius:8px;border:2px solid transparent;background-clip:padding-box;}
+html.desktop ::-webkit-scrollbar-thumb:hover{background:rgba(120,126,150,.55);border:2px solid transparent;background-clip:padding-box;}
+html.desktop body{overscroll-behavior:none;}
+html.desktop .dsk-sep{height:1px;background:var(--border);margin:4px 2px;}
 :root {
   --bg:#f4f6f9; --card-bg:#fff; --text:#1a1a2e; --text-secondary:#6b7280; --text-tertiary:#707a8a; --ov-solid-bg:#fff;
   --border:#e5e7eb; --shadow:0 1px 3px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.06);
@@ -14255,6 +14272,82 @@ function initAndroidChrome(){
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
   }catch(_){}
 }
+/* ★★R284 桌面壳（Electron）：置顶 / 贴边隐藏 / 挂件模式 / 快捷记 / 桌面快捷键。
+   仅当 preload 注入了 window.DesktopBridge 才生效；浏览器与 APK 里该对象不存在 → 首行早退，零影响。
+   注意：桌面用独立类 html.desktop，绝不触发 html.apk 字重门控（那是 Android WebView 专属）。 */
+function initDesktopChrome(){
+  var B=window.DesktopBridge;
+  if(!B||B.isDesktop!==true)return;
+  document.documentElement.classList.add('desktop');
+  /* ① ⋯ 菜单注入桌面分组：窗口置顶 / 贴边隐藏 / 挂件模式 / 隐藏到托盘（带状态回显） */
+  var menu=document.getElementById('headerMore');
+  var dskState=null;
+  if(menu&&!document.getElementById('dsk-pin')){
+    var anchor=menu.querySelector('.hm-row');
+    var frag=document.createDocumentFragment();
+    var sep=document.createElement('div');sep.className='dsk-sep';frag.appendChild(sep);
+    var mk=function(id,label,svg,click){
+      var b=document.createElement('button');
+      b.className='hm-item';b.type='button';b.id=id;b.setAttribute('role','menuitem');
+      b.innerHTML=svg+'<span>'+label+'</span>'+(id==='dsk-hide'?'':'<span class="hm-tail" id="'+id+'-tail"></span>');
+      b.addEventListener('click',click);
+      frag.appendChild(b);return b;
+    };
+    var ICO_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l2.4 2.4H6.6z"/></svg>';
+    var ICO_EDGE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="M11 9l-2 3 2 3"/></svg>';
+    var ICO_WIDGET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>';
+    var ICO_TRAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h4l2 3h4l2-3h4"/><path d="M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>';
+    /* 菜单项点完由 #headerMore 的 click 委托自动收起；这里只挡掉 document 捕获层的"外部点击"误判。
+       状态切换用当前快照取反（dskState 由 onState / getState 持续回填），不依赖菜单勾选态。 */
+    mk('dsk-pin','窗口置顶',ICO_PIN,function(e){B.setPinned(!(dskState&&dskState.pinned));});
+    mk('dsk-edge','贴边隐藏',ICO_EDGE,function(e){B.setEdgeHide(!(dskState&&dskState.edgeHide));});
+    mk('dsk-widget','挂件模式',ICO_WIDGET,function(e){B.setWidget(!(dskState&&dskState.widget));});
+    mk('dsk-hide','隐藏到托盘',ICO_TRAY,function(e){closeHeaderMore();B.hideToTray();});
+    if(anchor)menu.insertBefore(frag,anchor);else menu.appendChild(frag);
+  }
+  var applyDskState=function(s){
+    dskState=s||{};
+    var set=function(id,txtOn,txtOff,on){
+      var b=document.getElementById(id);if(!b)return;
+      b.classList.toggle('active',!!on);
+      var t=document.getElementById(id+'-tail');if(t)t.textContent=on?txtOn:txtOff;
+    };
+    set('dsk-pin','已置顶','关',!!s.pinned);
+    set('dsk-edge','已开启','关',!!s.edgeHide);
+    set('dsk-widget','已开启','关',!!s.widget);
+  };
+  try{var pr=B.getState();if(pr&&pr.then)pr.then(applyDskState,function(){});}catch(_){}
+  try{B.onState(applyDskState);}catch(_){}
+  /* ② 快捷记：全局热键弹出迷你输入条 → 主进程把文字回传 → 这里落库（未分类 / 沿用当前列表筛选口径） */
+  try{
+    B.onQuickAdd(function(text){
+      var t=String(text||'').replace(/\s+/g,' ').trim();
+      if(!t)return;
+      try{
+        var nm=applyMonthScope({id:generateId(),text:t,quadrant:0,category:createCategory(),done:false,deadline:createDeadline(),deadlineEnd:null,timeType:'allday',repeat:'once',locked:false,createdAt:Date.now(),updatedAt:Date.now()});
+        if(getNewPos()==='bottom')memos.push(nm);else memos.unshift(nm);
+        stats.totalCreated++;bumpDaily('c',1);
+        saveData();render();
+        showToast('已记一笔');
+        setTimeout(function(){
+          try{var el=document.querySelector('.memo-item[data-id="'+nm.id+'"]');if(el)flashJustEdited(el);}catch(_){}
+        },260);
+      }catch(_){}
+    });
+  }catch(_){}
+  /* ③ 桌面快捷键只补 Ctrl+,（打开设置）：Ctrl+N 新建 / Ctrl+F 搜索 / 裸数字 1~9 切视图
+        已由 H5 既有全局快捷键承担（见 kb 处理块），绝不能再绑一遍 —— 否则一次 Ctrl+N 建出两条空备忘。 */
+  window.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;
+    var t=e.target;
+    if(t&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT'||t.tagName==='SELECT'||t.isContentEditable))return;
+    if((e.key||'').toLowerCase()===','){
+      e.preventDefault();
+      var stb=document.getElementById('settings-btn');
+      if(stb)stb.click();
+    }
+  },true);
+}
 /* ★★R259 到期系统提醒（APK）：WebView 不实现 Web Notification API（window.Notification === undefined），
    H5 侧 _notifySystem 在 APK 里恒早退 ⇒ 到期提醒在 APP 里完全没有。改为原生 AlarmManager 定时 + NotificationManager：
    H5 只负责把「未完成 + 有截止时间 + 未来」的备忘快照（id/at/text）交给 AndroidBridge.syncReminders，
@@ -24955,6 +25048,7 @@ function init(){
   },30000);
   startRemindWatch(); /* ★R205 到期提醒扫描（60s 轮询 + 启动后 1.5s 首扫） */
   initAndroidChrome(); /* ★R260 APK：状态栏图标深浅随主题同步 + --sat 顶部避让 + html.apk 字重 */
+  initDesktopChrome(); /* ★R284 桌面壳：置顶 / 贴边隐藏 / 挂件 / 快捷记 / 桌面快捷键（仅 Electron 注入 DesktopBridge 时生效） */
   // 窗口缩放(或键盘收起 innerHeight 回升)后若正在编辑，重新滚动确保底部操作区顶到键盘上方。
   window.addEventListener('resize',function(){
     if(!document.body.classList.contains('kb-edit')){_vhRef=window.innerHeight||0;return;}
