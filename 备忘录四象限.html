@@ -22,12 +22,9 @@ html.desktop ::-webkit-scrollbar-thumb{background:rgba(120,126,150,.34);border-r
 html.desktop ::-webkit-scrollbar-thumb:hover{background:rgba(120,126,150,.55);border:2px solid transparent;background-clip:padding-box;}
 html.desktop body{overscroll-behavior:none;}
 html.desktop .dsk-sep{height:1px;background:var(--border);margin:4px 2px;}
-/* ★R285/R286 贴边收起后的便签工具条：壳把窗口真正缩成 46×140 贴在屏幕边缘并广播 edgeCollapsed=true，
-   页面切 html.edge-collapse——主容器与浮层藏掉（visibility 保布局，展开零闪烁），只显示铺满整窗的这根竖条：
-   ＋ 新建（展开并进编辑）/ 搜索（展开并开搜索条）/ 展开。左贴边镜像到窗口左缘（edge-left）。
-   宽度对齐：padding4×2+按钮36+边框2 = 46 = EDGE_STRIP；圆角/阴影都朝屏内一侧。 */
-html.desktop #edgeDock{display:none;position:fixed;left:0;top:0;width:46px;height:100vh;box-sizing:border-box;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px;border-radius:12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 8px 24px rgba(15,23,42,.18);}
-html.desktop.edge-collapse #edgeDock{display:flex;}
+/* ★R288 贴边收起态不再由页面画便签条：壳改用一个独立的透明小窗（desktop/renderer/dock.html），
+   真圆角 + 真阴影 + 无滚动条（旧做法把主窗口缩成 46×140，方角窗会切掉圆角、8px 常显滚动条还会变成一根“进度条”）。
+   页面只负责：把主题上报给壳（reportTheme）+ 接收便签窗转发回来的动作（onDockAction）。 */
 /* ★R286 窗口控制三键（右上角）：最小化 / 最大化还原 / 退出；三键顺序永远排在顶栏 flex 最末 */
 html.desktop .win-ctl{display:flex;align-items:center;gap:2px;margin-left:2px;order:99;flex:0 0 auto;-webkit-app-region:no-drag;}
 html.desktop .win-ctl button{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
@@ -88,20 +85,6 @@ html.desktop #dskCtxMenu button.danger{color:#dc2626;}
 html.desktop #dskCtxMenu button svg{width:15px;height:15px;flex:0 0 auto;color:var(--text-secondary);}
 html.desktop #dskCtxMenu button.danger svg{color:#dc2626;}
 html.desktop #dskCtxMenu .dsk-ctx-sep{height:1px;background:var(--border);margin:3px 6px;}
-html.desktop.edge-collapse .container,
-html.desktop.edge-collapse #bottomNav,
-html.desktop.edge-collapse #searchBar,
-html.desktop.edge-collapse #fabAdd,
-html.desktop.edge-collapse #sideDrawer,
-html.desktop.edge-collapse #drawerMask,
-html.desktop.edge-collapse #settings-panel,
-html.desktop.edge-collapse #headerMore,
-html.desktop.edge-collapse #summaryModal,
-html.desktop.edge-collapse #compact-pill,
-html.desktop.edge-collapse #toast{visibility:hidden;}
-html.desktop #edgeDock button{width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
-html.desktop #edgeDock button:hover{background:var(--hover-bg);}
-html.desktop #edgeDock button svg{width:20px;height:20px;display:block;}
 :root {
   --bg:#f4f6f9; --card-bg:#fff; --text:#1a1a2e; --text-secondary:#6b7280; --text-tertiary:#707a8a; --ov-solid-bg:#fff;
   --border:#e5e7eb; --shadow:0 1px 3px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.06);
@@ -14387,9 +14370,6 @@ function initDesktopChrome(){
   }
   var applyDskState=function(s){
     dskState=s||{};
-    /* ★R285 收起态镜像到 html 类：edge-collapse 显示便签工具条、edge-left 决定 dock 靠窗口哪一侧 */
-    document.documentElement.classList.toggle('edge-collapse',!!(s&&s.edgeCollapsed));
-    document.documentElement.classList.toggle('edge-left',!!(s&&s.edgeSide==='left'));
     var set=function(id,txtOn,txtOff,on){
       var b=document.getElementById(id);if(!b)return;
       b.classList.toggle('active',!!on);
@@ -14430,21 +14410,22 @@ function initDesktopChrome(){
       if(stb)stb.click();
     }
   },true);
-  /* ④ 贴边收起态的便签工具条（R285）：壳把窗口滑到只露 46px（EDGE_STRIP）并广播 edgeCollapsed=true →
-      applyDskState 切 html.edge-collapse 显示 #edgeDock。收起态不再 hover 自动滑出（否则按钮点不到），
-      三个按钮都先经 desktop:expand-edge 唤出窗口再动作：＋新建（展开后自动进编辑）/ 搜索 / 展开。 */
-  if(!document.getElementById('edgeDock')){
-    var dock=document.createElement('div');dock.id='edgeDock';
-    var dico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-    var dmk=function(id,path,title,click){
-      var b=document.createElement('button');b.type='button';b.id=id;b.title=title;b.setAttribute('aria-label',title);
-      b.innerHTML=dico+path+'</svg>';b.addEventListener('click',click);dock.appendChild(b);
-    };
-    dmk('dock-add','<path d="M12 5v14M5 12h14"/>','新建备忘',function(){try{addMemo();}catch(_){}try{B.expandEdge();}catch(_){}});
-    dmk('dock-search','<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>','搜索',function(){try{B.expandEdge();}catch(_){}try{toggleSearch(true);}catch(_){}});
-    dmk('dock-expand','<path d="M4 10V4h6M20 14v6h-6M4 4l6.5 6.5M20 20l-6.5-6.5"/>','展开',function(){try{B.expandEdge();}catch(_){}});
-    document.body.appendChild(dock);
-  }
+  /* ④ ★R288 贴边收起态的便签条已移到独立透明小窗（desktop/renderer/dock.html）：
+      页面只做两件事——把主题上报给壳（便签窗跟着换肤）、接收便签窗转发回来的动作。 */
+  var dskReportTheme=function(){
+    try{
+      var t=localStorage.getItem('memo_theme')||'light';
+      if(t==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+      if(B.reportTheme)B.reportTheme(t);
+    }catch(_){}
+  };
+  dskReportTheme();
+  /* 主题切换后要重新上报（便签窗在收起态才会显示，但壳缓存着主题，下次收起时要用最新的） */
+  try{new MutationObserver(dskReportTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});}catch(_){}
+  try{if(B.onDockAction)B.onDockAction(function(k){
+    if(k==='add'){try{addMemo();}catch(_){}}
+    else if(k==='search'){try{toggleSearch(true);}catch(_){}}
+  });}catch(_){}
   /* ⑤ 窗口控制三键（R286）：最小化 / 最大化还原 / 退出。无框窗没有系统 ×；× 直接退出程序（数据实时落库），
       想常驻后台的“隐藏到托盘”仍在 ⋯ 菜单与托盘右键里。 */
   var hdEl=document.querySelector('.container .header')||document.querySelector('.header');
@@ -14466,7 +14447,7 @@ function initDesktopChrome(){
     var sbtn=document.createElement('button');
     sbtn.type='button';sbtn.id='dsk-settings';sbtn.className='btn-icon dsk-settings';
     sbtn.title='设置';sbtn.setAttribute('aria-label','设置');
-    sbtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+    sbtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
     sbtn.addEventListener('click',function(){var sb=document.getElementById('settings-btn');if(sb)sb.click();});
     var acts=hdEl.querySelector('.header-actions');
     if(acts)acts.appendChild(sbtn);else hdEl.appendChild(sbtn);
