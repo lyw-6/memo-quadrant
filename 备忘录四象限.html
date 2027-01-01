@@ -14374,6 +14374,9 @@ function initDesktopChrome(){
     mk('dsk-edge','贴边隐藏',ICO_EDGE,function(e){B.setEdgeHide(!(dskState&&dskState.edgeHide));});
     mk('dsk-widget','挂件模式',ICO_WIDGET,function(e){B.setWidget(!(dskState&&dskState.widget));});
     mk('dsk-hide','隐藏到托盘',ICO_TRAY,function(e){closeHeaderMore();B.hideToTray();});
+    /* ★R291 显式恢复默认窗口大小入口（不做隐藏手势）：窗口万一显得过大，一键回到居中的 1040×720 */
+    var ICO_RSIZE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V6a2 2 0 0 1 2-2h4"/><path d="M20 14v4a2 2 0 0 1-2 2h-4"/><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+    mk('dsk-resetsize','恢复默认大小',ICO_RSIZE,function(e){closeHeaderMore();try{B.resetWindowSize();}catch(_){}});
     if(anchor)menu.insertBefore(frag,anchor);else menu.appendChild(frag);
   }
   var applyDskState=function(s){
