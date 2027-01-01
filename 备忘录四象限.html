@@ -42,6 +42,44 @@ html.desktop .win-ctl button svg{width:15px;height:15px;display:block;}
 @media (min-width:1024px){
   html.desktop .container .header .status-seg{max-width:calc(100% - 300px);}
 }
+/* ★★R287 桌面顶栏差异化：不套手机端「白圆悬浮钮 + 绝对居中大胶囊」，改原生桌面工具栏。
+   全宽度（含 361px 最小窗）统一 30×30 方角透明钮 + hover 底色，胶囊流式靠左、右侧工具组紧贴窗口三键；
+   桌面设置唯一入口＝顶栏齿轮 #dsk-settings（⋯ 菜单里的设置项在桌面隐藏）。
+   选择器带 html.desktop 前缀，特异性压过三档媒体查询里的 .container .header ...，不用 !important。 */
+html.desktop .container .header{height:48px;gap:4px;padding:0 8px;margin-bottom:6px;}
+html.desktop .container .header .header-actions{display:contents;}
+html.desktop .container .header #drawer-btn,
+html.desktop .container .header .header-actions .btn-icon,
+html.desktop .container .header .header-actions .more-wrap-h,
+html.desktop .container .header .win-ctl button{
+  width:30px;height:30px;flex:0 0 30px;border-radius:8px;border:0;background:transparent;box-shadow:none;
+  color:var(--text-secondary);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
+html.desktop .container .header #drawer-btn:hover,
+html.desktop .container .header .header-actions .btn-icon:hover,
+html.desktop .container .header .header-actions .more-wrap-h:hover,
+html.desktop .container .header .win-ctl button:hover{background:var(--hover-bg);color:var(--text);}
+html.desktop .container .header #drawer-btn svg,
+html.desktop .container .header .header-actions .btn-icon svg,
+html.desktop .container .header .header-actions .more-wrap-h svg{width:17px;height:17px;}
+html.desktop .container .header .status-seg{
+  position:static;left:auto;top:auto;transform:none;order:1;flex:0 0 auto;margin:0 auto 0 4px;
+  min-width:0;max-width:none;justify-content:flex-start;background:transparent;border:0;box-shadow:none;padding:0;gap:2px;
+  --seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+html.desktop .container .header .status-seg .filter-chip{
+  flex:0 0 auto;height:28px;padding:0 6px;font-size:12px;font-weight:500;
+  background:transparent;border:0;box-shadow:none;border-radius:8px;justify-content:center;}
+html.desktop .container .header .status-seg .filter-chip.active{background:var(--nav-pill-bg);color:var(--color-primary,#6366f1);font-weight:600;}
+html.desktop .container .header .status-seg .filter-chip .count{font-size:11px;margin-left:0;opacity:.65;}
+html.desktop .container .header .header-actions .btn-icon{margin-left:0;order:2;}
+html.desktop .container .header .header-actions .more-wrap-h{margin-left:0;order:3;}
+html.desktop .container .header .win-ctl{margin-left:0;}
+html.desktop .container .header .top-view-title{
+  position:static;left:auto;top:auto;transform:none;order:1;min-width:0;padding:0 8px;height:28px;line-height:28px;
+  font-size:15px;background:transparent;border:0;box-shadow:none;}
+html.desktop body.batch-on .container .header #app-sub{
+  position:static;left:auto;top:auto;transform:none;min-width:0;padding:0 8px;font-size:13px;
+  background:transparent;border:0;box-shadow:none;}
+html.desktop #headerMore #settings-btn{display:none;}
 /* ★R286 卡片右键菜单（桌面替代手机左滑手势；动作全部复用 H5 原函数） */
 html.desktop #dskCtxMenu{position:fixed;z-index:2147483200;min-width:156px;padding:5px;border-radius:12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 12px 32px rgba(15,23,42,.2);display:flex;flex-direction:column;gap:1px;}
 html.desktop #dskCtxMenu button{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;font-family:inherit;text-align:left;cursor:pointer;}
@@ -4627,7 +4665,7 @@ body.drawer-open{overflow:hidden;}
     </div>
     <div class="set-group" data-group="appearance">
     <p class="set-empty">夜间模式固定为深色外观，不启用背景与主题色。</p>
-    <div class="settings-section collapsed" id="bg-section" data-page-node-id="yxKXQisjhL3aPNBVesF0M6">
+    <div class="settings-section" id="bg-section" data-page-node-id="yxKXQisjhL3aPNBVesF0M6">
       <div class="sec-head" data-sec="bg" data-page-node-id="Ts2Fnavd6H29g12i1DdAZc"><span data-page-node-id="EBD6KqpsKNelW4pAs05iDa">背景</span><span class="sec-toggle" data-page-node-id="XNOMxPA0zy6IddvRszB3rO">▾</span></div>
       <div class="sec-body" data-page-node-id="gck5NOnAmmxL42EOEciCeL">
         <div class="ac-row" id="ac-row"><span class="ac-title">主题色</span><div class="accent-swatches" id="accent-swatches"></div></div>
@@ -4652,17 +4690,17 @@ body.drawer-open{overflow:hidden;}
     </div>
     </div>
     <div class="set-group" data-group="layout">
-    <div class="settings-section collapsed" data-page-node-id="tlFZWXdkz8dy33Ab7HhAUH">
+    <div class="settings-section" data-page-node-id="tlFZWXdkz8dy33Ab7HhAUH">
       <div class="sec-head" data-sec="views" data-page-node-id="tqBaruH4ulTtVcfIHqks8Z"><span data-page-node-id="dJgv0NRLo8N2M4U9jH9DNq">底部视图</span><span class="sec-toggle" data-page-node-id="417t4dyiApX7P540Q4xUBk">▾</span></div>
       <div class="sec-body" data-page-node-id="E4XNVSikysCjUBDeZl3kJe"><div id="view-prefs" data-page-node-id="W3jtOlXzlrjmKUEXDPtmyk"></div></div>
     </div>
-    <div class="settings-section collapsed" data-page-node-id="Qo078R8qEmVB4PBcP0eDLt">
+    <div class="settings-section" data-page-node-id="Qo078R8qEmVB4PBcP0eDLt">
       <div class="sec-head" data-sec="cats" data-page-node-id="evVB5qdgA8RCH3HcsnxSiQ"><span data-page-node-id="RfjNnAr4thT15k3OZLjsRi">文件夹管理</span><span class="sec-toggle" data-page-node-id="h1k8Rx1dbB2pNZYf7E6HhU">▾</span></div>
       <div class="sec-body" data-page-node-id="qcoilecfVM5TB0b1dv8Hzr"><div id="category-settings" data-page-node-id="V8OEdjSMXqFaTr4aZld2KU"></div><button class="add-cat-btn" id="add-cat-btn" data-page-node-id="rWdBCypzuHKCOLDcR36XJd">+ 添加文件夹</button></div>
     </div>
     </div>
     <div class="set-group" data-group="ops">
-    <div class="settings-section collapsed" data-page-node-id="KRwaPditKz14LwTuBDLAwH">
+    <div class="settings-section" data-page-node-id="KRwaPditKz14LwTuBDLAwH">
       <div class="sec-head" data-sec="edit" data-page-node-id="IGzpPeSzC3a6P0P1G5fnCj"><span data-page-node-id="q7meSacNAF9jwZ8iFSAonb">编辑行为</span><span class="sec-toggle" data-page-node-id="yRDOwnDALWOQnDE8GZbCg9">▾</span></div>
       <div class="sec-body" data-page-node-id="l6oN0QHo4q5oTkvIhEp6GR">
         <div class="setting-row toggle-row" data-page-node-id="H5wJ8TJO3AOJOx2xIUfrOd">
@@ -4696,7 +4734,7 @@ body.drawer-open{overflow:hidden;}
     </div>
     </div>
     <div class="set-group" data-group="data">
-    <div class="settings-section collapsed" data-page-node-id="OikGOBzeBxZ0df1XlPitGp">
+    <div class="settings-section" data-page-node-id="OikGOBzeBxZ0df1XlPitGp">
       <div class="sec-head" data-sec="data" data-page-node-id="t9bFrxUCOeo4zpd2dKHTzK"><span data-page-node-id="IrQulQHzPgnAuYBQD4a8dF">数据管理</span><span class="sec-toggle" data-page-node-id="pENQrEFRVWMgbEhW7DB3Fe">▾</span></div>
       <div class="sec-body" data-page-node-id="1n4P3wHqGG9gATNB7jAVqV">
         <div class="data-menu-bar">
@@ -4728,7 +4766,7 @@ body.drawer-open{overflow:hidden;}
         <p class="sec-note" data-page-node-id="NJIPaZqaHYr87kCPO1Yvfq">合并保留现有并追加新条目；覆盖清空后整盘还原（含归档 / 分组 / 背景）。重置统计只清累计数，不动已有数据。</p>
       </div>
     </div>
-    <div class="settings-section collapsed" id="pw-section" data-page-node-id="zp41VwaknHQ5gxJZYLal72">
+    <div class="settings-section" id="pw-section" data-page-node-id="zp41VwaknHQ5gxJZYLal72">
       <div class="sec-head" data-sec="pw" data-page-node-id="4ZWlCaPHBODk85B8qxsS5O"><span data-page-node-id="jnSGvHB0gWUzvlFewHJEup">密码管理</span><span class="sec-toggle" data-page-node-id="mD37LUFZGWAwV2bHFPgH91">▾</span></div>
       <div class="sec-body" id="pw-mgmt-body" data-page-node-id="xkDHkHexAVXYB5WfKdJsWO"></div>
     </div>
@@ -14421,6 +14459,17 @@ function initDesktopChrome(){
     wm('wc-max','<rect x="6" y="6" width="12" height="12" rx="1.5"/>','最大化 / 还原',function(){try{B.toggleMaximize();}catch(_){}});
     wm('wc-close','<path d="M6 6l12 12M18 6L6 18"/>','退出',function(){try{B.quit();}catch(_){}});
     hdEl.appendChild(wc);
+  }
+  /* ★R287 桌面设置入口独立到顶栏齿轮（⋯ 菜单里的设置项在桌面隐藏）：少点一层、与三键同族方钮。
+     点击复用原 #settings-btn 的 handler，手机/APK 的「⋯→设置」路径完全不受影响。 */
+  if(hdEl&&!document.getElementById('dsk-settings')){
+    var sbtn=document.createElement('button');
+    sbtn.type='button';sbtn.id='dsk-settings';sbtn.className='btn-icon dsk-settings';
+    sbtn.title='设置';sbtn.setAttribute('aria-label','设置');
+    sbtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+    sbtn.addEventListener('click',function(){var sb=document.getElementById('settings-btn');if(sb)sb.click();});
+    var acts=hdEl.querySelector('.header-actions');
+    if(acts)acts.appendChild(sbtn);else hdEl.appendChild(sbtn);
   }
   /* ⑥ 卡片右键菜单（R286）：桌面没有左滑手势，右键直接给常用动作；动作全部调 H5 原函数，行为与左滑条一致。
       编辑态/输入框内的右键不拦（留给原生复制粘贴菜单）。 */
@@ -24791,8 +24840,9 @@ function bindEvents(){
       if(currentView==='stats'){setView('list');}
       else{setView('stats');}
     });
-    // 设置区块折叠（★R84 默认全折叠 + 记忆展开状态到 memo_settings_open）
-    var SEC_OPEN_KEY='memo_settings_open';
+    /* ★R287 设置区块默认全展开 + 记忆折叠状态：R279 分成 4 个 tab 后若每个区块仍默认收起，
+       等于「选 tab → 展开区块」两层折叠、找一项要点 3 次；改为无记忆即全展开，且换 v2 key 让老用户升级后也直接展开。 */
+    var SEC_OPEN_KEY='memo_settings_open_v2';
     function saveSecOpenState(){
       var open=[];
       var secs=document.querySelectorAll('.settings-section');
@@ -24806,7 +24856,14 @@ function bindEvents(){
     }
     function applySecOpenState(){
       var open=null;try{open=JSON.parse(localStorage.getItem(SEC_OPEN_KEY)||'null');}catch(_){ }
-      if(!Array.isArray(open))open=[]; /* 无记忆 → 全折叠 */
+      if(!Array.isArray(open)){        /* 无记忆 → 全展开 */
+        open=[];
+        var allSecs=document.querySelectorAll('.settings-section');
+        for(var ai=0;ai<allSecs.length;ai++){
+          var ah=allSecs[ai].querySelector('.sec-head');
+          if(ah&&ah.getAttribute('data-sec'))open.push(ah.getAttribute('data-sec'));
+        }
+      }
       var secs=document.querySelectorAll('.settings-section');
       for(var i=0;i<secs.length;i++){
         var h=secs[i].querySelector('.sec-head');
