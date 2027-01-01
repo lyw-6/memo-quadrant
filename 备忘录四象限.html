@@ -22,13 +22,34 @@ html.desktop ::-webkit-scrollbar-thumb{background:rgba(120,126,150,.34);border-r
 html.desktop ::-webkit-scrollbar-thumb:hover{background:rgba(120,126,150,.55);border:2px solid transparent;background-clip:padding-box;}
 html.desktop body{overscroll-behavior:none;}
 html.desktop .dsk-sep{height:1px;background:var(--border);margin:4px 2px;}
-/* ★R285 贴边收起后的便签工具条：壳把窗口滑到只露 46px 竖条（EDGE_STRIP）并广播 edgeCollapsed=true，
-   页面切 html.edge-collapse——主容器与浮层藏掉（visibility 保布局，展开零闪烁），只显示这根可点击的竖条：
+/* ★R285/R286 贴边收起后的便签工具条：壳把窗口真正缩成 46×140 贴在屏幕边缘并广播 edgeCollapsed=true，
+   页面切 html.edge-collapse——主容器与浮层藏掉（visibility 保布局，展开零闪烁），只显示铺满整窗的这根竖条：
    ＋ 新建（展开并进编辑）/ 搜索（展开并开搜索条）/ 展开。左贴边镜像到窗口左缘（edge-left）。
    宽度对齐：padding4×2+按钮36+边框2 = 46 = EDGE_STRIP；圆角/阴影都朝屏内一侧。 */
-html.desktop #edgeDock{display:none;position:fixed;top:50%;transform:translateY(-50%);right:0;z-index:2147483000;flex-direction:column;gap:6px;padding:4px;border-radius:12px 0 0 12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:-6px 0 22px rgba(15,23,42,.16);}
+html.desktop #edgeDock{display:none;position:fixed;left:0;top:0;width:46px;height:100vh;box-sizing:border-box;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px;border-radius:12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 8px 24px rgba(15,23,42,.18);}
 html.desktop.edge-collapse #edgeDock{display:flex;}
-html.desktop.edge-collapse.edge-left #edgeDock{right:auto;left:0;border-radius:0 12px 12px 0;box-shadow:6px 0 22px rgba(15,23,42,.16);}
+/* ★R286 窗口控制三键（右上角）：最小化 / 最大化还原 / 退出；三键顺序永远排在顶栏 flex 最末 */
+html.desktop .win-ctl{display:flex;align-items:center;gap:2px;margin-left:2px;order:99;flex:0 0 auto;-webkit-app-region:no-drag;}
+html.desktop .win-ctl button{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+html.desktop .win-ctl button:hover{background:var(--hover-bg);color:var(--text);}
+html.desktop .win-ctl #wc-close:hover{background:#ef4444;color:#fff;}
+html.desktop .win-ctl button svg{width:15px;height:15px;display:block;}
+@media (max-width:1023px){
+  html.desktop #wc-max{display:none;}
+  html.desktop .container .header .status-seg{left:calc(50% - 34px);max-width:calc(100% - 230px);}
+  html.desktop .container .header .top-view-title{left:calc(50% - 34px);max-width:calc(100% - 230px);}
+}
+@media (min-width:1024px){
+  html.desktop .container .header .status-seg{max-width:calc(100% - 300px);}
+}
+/* ★R286 卡片右键菜单（桌面替代手机左滑手势；动作全部复用 H5 原函数） */
+html.desktop #dskCtxMenu{position:fixed;z-index:2147483200;min-width:156px;padding:5px;border-radius:12px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 12px 32px rgba(15,23,42,.2);display:flex;flex-direction:column;gap:1px;}
+html.desktop #dskCtxMenu button{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;font-family:inherit;text-align:left;cursor:pointer;}
+html.desktop #dskCtxMenu button:hover{background:var(--hover-bg);}
+html.desktop #dskCtxMenu button.danger{color:#dc2626;}
+html.desktop #dskCtxMenu button svg{width:15px;height:15px;flex:0 0 auto;color:var(--text-secondary);}
+html.desktop #dskCtxMenu button.danger svg{color:#dc2626;}
+html.desktop #dskCtxMenu .dsk-ctx-sep{height:1px;background:var(--border);margin:3px 6px;}
 html.desktop.edge-collapse .container,
 html.desktop.edge-collapse #bottomNav,
 html.desktop.edge-collapse #searchBar,
@@ -14386,6 +14407,92 @@ function initDesktopChrome(){
     dmk('dock-expand','<path d="M4 10V4h6M20 14v6h-6M4 4l6.5 6.5M20 20l-6.5-6.5"/>','展开',function(){try{B.expandEdge();}catch(_){}});
     document.body.appendChild(dock);
   }
+  /* ⑤ 窗口控制三键（R286）：最小化 / 最大化还原 / 退出。无框窗没有系统 ×；× 直接退出程序（数据实时落库），
+      想常驻后台的“隐藏到托盘”仍在 ⋯ 菜单与托盘右键里。 */
+  var hdEl=document.querySelector('.container .header')||document.querySelector('.header');
+  if(hdEl&&!document.getElementById('winCtl')){
+    var wc=document.createElement('div');wc.id='winCtl';wc.className='win-ctl';
+    var wm=function(id,path,title,click){
+      var b=document.createElement('button');b.type='button';b.id=id;b.title=title;b.setAttribute('aria-label',title);
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+      b.addEventListener('click',click);wc.appendChild(b);
+    };
+    wm('wc-min','<path d="M5 12h14"/>','最小化',function(){try{B.minimize();}catch(_){}});
+    wm('wc-max','<rect x="6" y="6" width="12" height="12" rx="1.5"/>','最大化 / 还原',function(){try{B.toggleMaximize();}catch(_){}});
+    wm('wc-close','<path d="M6 6l12 12M18 6L6 18"/>','退出',function(){try{B.quit();}catch(_){}});
+    hdEl.appendChild(wc);
+  }
+  /* ⑥ 卡片右键菜单（R286）：桌面没有左滑手势，右键直接给常用动作；动作全部调 H5 原函数，行为与左滑条一致。
+      编辑态/输入框内的右键不拦（留给原生复制粘贴菜单）。 */
+  var ctxEl=null;
+  var closeDskCtx=function(){if(ctxEl){try{ctxEl.remove();}catch(_){}ctxEl=null;}};
+  window.addEventListener('blur',closeDskCtx);
+  window.addEventListener('resize',closeDskCtx);
+  document.addEventListener('scroll',closeDskCtx,true);
+  document.addEventListener('click',function(e){if(ctxEl&&!ctxEl.contains(e.target))closeDskCtx();},true);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDskCtx();},true);
+  document.addEventListener('contextmenu',function(e){
+    var it=e.target&&e.target.closest?e.target.closest('.memo-item,.cell-item'):null;
+    if(!it)return;
+    if(e.target.closest&&e.target.closest('[contenteditable="true"],input,textarea'))return;
+    e.preventDefault();e.stopPropagation();
+    var id=it.getAttribute('data-id');
+    var m=(typeof findMemoById==='function')?findMemoById(id):null;
+    if(!m)return;
+    closeDskCtx();
+    var menu=document.createElement('div');menu.id='dskCtxMenu';
+    var items=[
+      ['<path d="M4 20h4L19 9l-4-4L4 16v4z"/>','编辑',function(){var mc=it.querySelector('.memo-content');if(mc){memoContentClick(null,mc,findMemoById(id)||m,it);}else{openFullEdit(id);}try{it.scrollIntoView({block:'center'});}catch(_){}}],
+      ['<path d="M5 12l4 4L19 6"/>',m.done?'取消完成':'完成',function(){toggleDone(id);}],
+      ['<path d="M12 17v4M8 3h8l-1 7 3 2H6l3-2z"/>',m.pinned?'取消置顶':'置顶',function(){togglePin(id);}],
+      ['<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>','复制',function(){copyMemo(id);}],
+      ['<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','时间 / 提醒',function(){openPicker(id);}],
+      'sep',
+      ['<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>','删除',function(){softDeleteMemo(id);},true]
+    ];
+    for(var i=0;i<items.length;i++){
+      var cfg=items[i];
+      if(cfg==='sep'){var s=document.createElement('div');s.className='dsk-ctx-sep';menu.appendChild(s);continue;}
+      var b=document.createElement('button');b.type='button';if(cfg[3])b.className='danger';
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+cfg[0]+'</svg><span>'+cfg[1]+'</span>';
+      (function(fn){b.addEventListener('click',function(ev){ev.stopPropagation();closeDskCtx();try{fn();}catch(_){}});})(cfg[2]);
+      menu.appendChild(b);
+    }
+    document.body.appendChild(menu);
+    var mw=menu.offsetWidth,mh=menu.offsetHeight;
+    menu.style.left=Math.max(8,Math.min(e.clientX,window.innerWidth-mw-8))+'px';
+    menu.style.top=Math.max(8,Math.min(e.clientY,window.innerHeight-mh-8))+'px';
+    ctxEl=menu;
+  },true);
+  /* ⑦ 自动备份目录自定义（R286）：数据管理「数据快照」行下加一行（仅桌面存在 DOM，浏览器零影响），
+      默认 文档\MemoQuadrant\backup；可更改到任意盘、立即生效并马上备份一份、可打开目录或恢复默认。 */
+  try{
+    var dHead=document.querySelector('.sec-head[data-sec="data"]');
+    var dSec=dHead&&dHead.parentNode?dHead.parentNode:document;
+    var dBody=dSec.querySelector('.sec-body');
+    var anchorSub=dBody?dBody.querySelector('.data-sub'):null;
+    if(anchorSub&&!document.getElementById('dskBackupRow')){
+      var bkRow=document.createElement('div');bkRow.className='data-sub';bkRow.id='dskBackupRow';
+      bkRow.innerHTML='<span class="data-sub-title">自动备份</span>'+
+        '<span id="dskBkPath" style="flex:1;min-width:80px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-tertiary)">…</span>'+
+        '<button type="button" class="font-reset-btn" id="dskBkDirBtn">更改</button>'+
+        '<button type="button" class="font-reset-btn" id="dskBkOpenBtn">打开</button>'+
+        '<button type="button" class="font-reset-btn" id="dskBkDefBtn">默认</button>';
+      anchorSub.parentNode.insertBefore(bkRow,anchorSub.nextSibling);
+      var pEl=bkRow.querySelector('#dskBkPath');
+      var fillBk=function(){
+        try{B.getBackupInfo().then(function(info){
+          if(!info)return;
+          pEl.textContent=info.dir||'';pEl.title=(info.dir||'')+'（每天 1 份 JSON，自动保留最近 7 份）'+(info.custom?'':' · 当前为默认目录');
+        },function(){});}catch(_){}
+      };
+      bkRow.querySelector('#dskBkDirBtn').addEventListener('click',function(){try{B.setBackupDir().then(function(){fillBk();},function(){});}catch(_){}});
+      bkRow.querySelector('#dskBkOpenBtn').addEventListener('click',function(){try{B.openBackupDir();}catch(_){}});
+      bkRow.querySelector('#dskBkDefBtn').addEventListener('click',function(){try{B.backupDefaultDir().then(function(){fillBk();},function(){});}catch(_){}});
+      document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#settings-btn'))setTimeout(fillBk,200);},true);
+      fillBk();
+    }
+  }catch(_){}
 }
 /* ★★R259 到期系统提醒（APK）：WebView 不实现 Web Notification API（window.Notification === undefined），
    H5 侧 _notifySystem 在 APK 里恒早退 ⇒ 到期提醒在 APP 里完全没有。改为原生 AlarmManager 定时 + NotificationManager：
@@ -20431,7 +20538,7 @@ function refreshBackupHint(){
   var el=document.getElementById('backupHint');if(!el)return;
   var t=0;
   try{var le=localStorage.getItem('memo_last_export');if(le&&!isNaN(+le))t=Math.max(t,+le);}catch(_e){}
-  if(!t){el.hidden=false;el.className='backup-hint warn';el.textContent='还没有导出过备份文件 —— 数据只存在这台设备的浏览器里，清除浏览器数据即丢失。建议点「导出数据」存一份。';return;}
+  if(!t){var _deskH=!!(window.DesktopBridge&&window.DesktopBridge.isDesktop);el.hidden=false;el.className='backup-hint warn';el.textContent=_deskH?'还没有导出过备份文件 —— 数据保存在本机应用目录里，重装或清理前请先导出；也可在下方开启自动备份目录。建议点「导出数据」存一份。':'还没有导出过备份文件 —— 数据只存在这台设备的浏览器里，清除浏览器数据即丢失。建议点「导出数据」存一份。';return;}
   var days=Math.floor((Date.now()-t)/86400000);
   var txt=days<=0?'今天已导出备份。':'上次导出备份是 '+days+' 天前。';
   if(days>=7)txt+='建议再导出一份。';
