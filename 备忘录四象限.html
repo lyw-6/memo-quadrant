@@ -97,13 +97,7 @@ html.desktop #dskCtxMenu button.danger{color:#dc2626;}
 html.desktop #dskCtxMenu button svg{width:15px;height:15px;flex:0 0 auto;color:var(--text-secondary);}
 html.desktop #dskCtxMenu button.danger svg{color:#dc2626;}
 html.desktop #dskCtxMenu .dsk-ctx-sep{height:1px;background:var(--border);margin:3px 6px;}
-/* ★R289 悬停快捷按钮浮层（单个 fixed 节点跟随后停条目，不进卡片 DOM）+ 四象限多选描边 */
-html.desktop #dskHoverBar{position:fixed;z-index:2147483100;display:none;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 6px 18px rgba(15,23,42,.16);}
-html.desktop #dskHoverBar.show{display:flex;}
-html.desktop #dskHoverBar button{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
-html.desktop #dskHoverBar button:hover{background:var(--hover-bg);color:var(--text);}
-html.desktop #dskHoverBar button.danger:hover{background:#fee2e2;color:#dc2626;}
-html.desktop #dskHoverBar button svg{width:15px;height:15px;display:block;}
+/* ★R289 四象限多选描边 */
 html.desktop .cell-item.dsk-selected{outline:2px solid var(--color-primary,#6366f1);outline-offset:-2px;}
 :root {
   --bg:#f4f6f9; --card-bg:#fff; --text:#1a1a2e; --text-secondary:#6b7280; --text-tertiary:#707a8a; --ov-solid-bg:#fff;
@@ -14540,62 +14534,6 @@ function initDesktopChrome(){
       document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#settings-btn'))setTimeout(fillBk,200);},true);
       fillBk();
     }
-  }catch(_){}
-  /* ⑧ ★R289 悬停快捷按钮：桌面没有左滑手势，鼠标停在卡片上就在右上角浮出 完成 / 置顶 / 编辑 / 删除。
-      只建**一个** fixed 浮层跟着当前悬停条目走，不往每张卡里插 DOM（列表有虚拟滚动、每次 render 都重建）。 */
-  try{
-    var hb=document.createElement('div');hb.id='dskHoverBar';
-    var _hbIco='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-    var _hbBtn=function(act,title,path,danger){
-      return '<button type="button" data-act="'+act+'" title="'+title+'"'+(danger?' class="danger"':'')+'>'+_hbIco+path+'</svg></button>';
-    };
-    hb.innerHTML=_hbBtn('done','完成 / 取消完成','<polyline points="20 6 9 17 4 12"/>')+
-      _hbBtn('pin','置顶 / 取消置顶','<path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l2.4 2.4H6.6z"/>')+
-      _hbBtn('edit','全屏编辑','<path d="M4 20h4L19 9l-4-4L4 16v4z"/>')+
-      _hbBtn('del','删除','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',true);
-    document.body.appendChild(hb);
-    var _hbItem=null,_hbT=null;
-    var hbHide=function(ms){
-      if(_hbT)clearTimeout(_hbT);
-      _hbT=setTimeout(function(){hb.classList.remove('show');_hbItem=null;},ms==null?160:ms);
-    };
-    var hbShow=function(it){
-      if(!it||!document.body.contains(it))return;
-      if(document.body.classList.contains('batch-on')){hb.classList.remove('show');return;} /* 批量模式下不打扰 */
-      if(it.classList.contains('q-editing')||it.querySelector('textarea,[contenteditable="true"]')){hb.classList.remove('show');return;}
-      _hbItem=it;
-      hb.classList.add('show');
-      var r=it.getBoundingClientRect(),w=hb.offsetWidth,h=hb.offsetHeight;
-      var left=Math.max(6,Math.min(r.right-w-8,window.innerWidth-w-6));
-      var top=Math.max(6,r.top+4);
-      if(top+h>r.bottom)top=Math.max(6,r.bottom-h-4);
-      hb.style.left=Math.round(left)+'px';hb.style.top=Math.round(top)+'px';
-    };
-    document.addEventListener('mouseover',function(e){
-      var t=e.target;if(!t||!t.closest)return;
-      if(t.closest('#dskHoverBar')){if(_hbT)clearTimeout(_hbT);return;}
-      var it=t.closest('.memo-item,.cell-item');
-      if(it){if(_hbT)clearTimeout(_hbT);hbShow(it);}
-      else hbHide();
-    });
-    hb.addEventListener('click',function(e){
-      var b=e.target.closest?e.target.closest('button[data-act]'):null;
-      if(!b||!_hbItem)return;
-      e.preventDefault();e.stopPropagation();
-      var id=_hbItem.getAttribute('data-id'),act=b.getAttribute('data-act');
-      hb.classList.remove('show');_hbItem=null;
-      if(!id)return;
-      try{
-        if(act==='done')toggleDone(id);
-        else if(act==='pin')togglePin(id);
-        else if(act==='del')softDeleteMemo(id);
-        else if(act==='edit')openFullEdit(id);
-      }catch(_){}
-    });
-    var hbOff=function(){if(_hbT)clearTimeout(_hbT);hb.classList.remove('show');_hbItem=null;};
-    document.addEventListener('scroll',hbOff,true);
-    window.addEventListener('resize',hbOff);
-    window.addEventListener('blur',hbOff);
   }catch(_){}
   /* ⑨ ★R289 桌面多选：Ctrl/⌘+点击 增减一条；Shift+点击 从上一条起连选；Ctrl+A 全选；Delete 删除所选。
       选中即自动进批量模式（复用既有底部批量栏，不另造一套 UI）。 */
