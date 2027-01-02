@@ -2571,6 +2571,10 @@ body.q-fs .header,body.q-fs .filter-bar{display:none!important;}
 .quadrant-cell .cell-item .q-meta{display:none;flex:0 0 100%;align-items:center;justify-content:flex-end;gap:6px;min-width:0;line-height:1.15;margin-top:1px;}
 .quadrant-cell .cell-item.q-over .q-meta{display:flex;}
 .quadrant-cell .cell-item.q-editing .q-meta{display:none;}
+/* ★R296 有子任务的条目：即使没溢出也露出第二行（只放 n/m 进度，无溢出时收起「展开」钮） */
+.quadrant-cell .cell-item.q-sub .q-meta{display:flex;}
+.quadrant-cell .cell-item.q-sub .q-meta .sub-prog{margin-right:auto;height:auto;padding:0;background:transparent;}
+.quadrant-cell .cell-item.q-sub:not(.q-over) .q-toggle{display:none;}
 .quadrant-cell .cell-item.q-expanded .q-more{display:none;}
 .quadrant-cell .cell-item .q-more{font-size:10px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:auto;} /* ★R277 margin-right:auto:展开后只剩「收起」仍贴右 */
 .quadrant-cell .cell-item .q-toggle{flex:none;border:none;background:transparent;padding:1px 5px;margin:-2px -4px -2px 0;font-family:inherit;font-size:10.5px;font-weight:500;line-height:1.35;color:var(--qc,var(--color-primary,#6366f1));cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent;}
@@ -3915,6 +3919,23 @@ body.rb-on .header{margin-top:var(--rb-h,50px);}
 .rb-item .rb-btn.primary{background:var(--color-primary,#6366f1);}
 [data-theme="dark"] .rb-item .rb-btn{background:rgba(0,0,0,.28);}
 [data-theme="dark"] .rb-item .rb-btn:hover{background:rgba(0,0,0,.44);}
+/* ★R296 稍后提醒（贪睡）：三档胶囊 +10分/+1时/明早；窄屏换到第二行靠右，不抢正文宽度 */
+.rb-item{flex-wrap:wrap;row-gap:7px;}
+.rb-item .rb-snooze,.rb-item .rb-acts{flex:none;display:flex;gap:6px;}
+.rb-item .rb-snooze{order:2;}
+.rb-item .rb-acts{order:3;margin-left:auto;}
+.rb-item .rb-btn.sm{padding:4px 9px;font-size:11.5px;font-weight:500;background:transparent;border:1px solid rgba(255,255,255,.3);}
+.rb-item .rb-btn.sm:hover{background:rgba(255,255,255,.2);}
+[data-theme="dark"] .rb-item .rb-btn.sm{background:transparent;border-color:rgba(0,0,0,.36);}
+[data-theme="dark"] .rb-item .rb-btn.sm:hover{background:rgba(0,0,0,.28);}
+@media (max-width:560px){
+  .rb-item .rb-snooze{order:5;flex-basis:100%;justify-content:flex-end;}
+}
+/* ★R296 子任务进度徽章（n/m）：与倒计时同一套矮胶囊，全部勾完变主色 */
+.memo-item .sub-prog,.cell-item .sub-prog{display:inline-flex;align-items:center;gap:2px;flex:none;height:22px;padding:0 6px;border-radius:var(--radius-xs,6px);background:var(--bg);color:var(--text-secondary);font-size:10px;font-weight:600;line-height:1;white-space:nowrap;}
+.sub-prog svg{width:11px;height:11px;flex:none;stroke-width:2.4;}
+.sub-prog.all-done{background:color-mix(in srgb,var(--color-primary) 14%,transparent);color:var(--color-primary);}
+.memo-list.compact .sub-prog{display:none!important;}
 
 /* ===== 回收站底部清空栏 ===== */
 .trash-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-sm);}
@@ -14196,6 +14217,125 @@ function formatCountdown(memo){
   if(isOverdue)cls='overdue';else if(diff<3600000)cls='urgent';
   return {text:text,cls:cls,icon:''};
 }
+/* ===== ★R296 子任务进度：与 renderContentHtml 同一口径数待办行 [ ]/[x] ===== */
+function todoProgress(text){
+  var lines=String(text==null?'':text).split('\n'),done=0,total=0;
+  for(var i=0;i<lines.length;i++){
+    var mm=/^[ \t]*\[([ xX])\]/.exec(lines[i]);
+    if(!mm)continue;total++;if(mm[1]!==' ')done++;
+  }
+  return {done:done,total:total};
+}
+function subProgHtml(memo){
+  var p=todoProgress(memo&&memo.text);
+  if(!p.total)return '';
+  return '<span class="sub-prog'+(p.done>=p.total?' all-done':'')+'" title="子任务进度 '+p.done+'/'+p.total+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span class="sub-n">'+p.done+'/'+p.total+'</span></span>';
+}
+function syncSubProg(item,memo){
+  if(!item||!memo)return;
+  var p=todoProgress(memo.text),old=item.querySelector('.sub-prog'),isQ=item.classList.contains('cell-item');
+  if(isQ)item.classList.toggle('q-sub',p.total>0);
+  if(!p.total){if(old)old.parentNode.removeChild(old);return;}
+  if(old){
+    old.className='sub-prog'+(p.done>=p.total?' all-done':'');
+    old.title='子任务进度 '+p.done+'/'+p.total;
+    var nn=old.querySelector('.sub-n');if(nn)nn.textContent=p.done+'/'+p.total;
+    return;
+  }
+  var host=item.querySelector(isQ?'.q-meta':'.memo-meta');if(!host)return;
+  var tmp=document.createElement('div');tmp.innerHTML=subProgHtml(memo);
+  if(!tmp.firstChild)return;
+  if(isQ){host.insertBefore(tmp.firstChild,host.firstChild);return;}
+  var cd=host.querySelector('.countdown');
+  if(cd&&cd.nextSibling)host.insertBefore(tmp.firstChild,cd.nextSibling);else host.appendChild(tmp.firstChild);
+}
+/* ===== ★R296 自然语言快录：从句子中识别「明天 / 下周一 / 3月5日 / 10点 / 15:30 / 今晚8点」 =====
+   命中 → 返回 {deadline,timeType,text(已摘掉时间短语),label}；未命中返回 null。
+   只认中文常用说法，零依赖；deadline 用本地时区构造后 toISOString()（与时间选择器同口径）。
+   只在「备忘录没有手动设过时间」时生效（memo.deadlineAuto 标记自动写入），不覆盖用户手选的时间。 */
+var NL_DAY_OFF={'今天':0,'今日':0,'今晚':0,'今早':0,'今儿':0,'今晨':0,'明天':1,'明日':1,'明早':1,'明晚':1,'明儿':1,'后天':2,'大后天':3};
+var NL_WEEK={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'日':0,'天':0};
+function nlCnNum(s){
+  if(/^\d+$/.test(s))return parseInt(s,10);
+  var d={'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  if(s.length===1)return d[s]!=null?d[s]:NaN;
+  if(s.charAt(0)==='十')return 10+(d[s.charAt(1)]||0);
+  if(s.length===2&&s.charAt(1)==='十')return d[s.charAt(0)]*10;
+  if(s.length===3&&s.charAt(1)==='十')return d[s.charAt(0)]*10+d[s.charAt(2)];
+  return NaN;
+}
+function nlCut(s,idx,len){
+  var out=s.slice(0,idx)+' '+s.slice(idx+len);
+  return out.replace(/[ \t]{2,}/g,' ').replace(/^[ ,，、;；:：\-]+/,'').replace(/[ ,，、;；:：\-]+$/,'').replace(/[ \t]+$/,'');
+}
+function nlParse(raw,base){
+  var s=String(raw==null?'':raw);if(!s||s.length>4000)return null;
+  var now=base?new Date(base):new Date();
+  var y0=now.getFullYear(),m0=now.getMonth(),d0=now.getDate();
+  var dat=null,m;
+  var md=/(大后天|后天|明天|明日|明早|明晚|明儿|今天|今日|今晚|今早|今儿|今晨)/.exec(s);
+  if(md){dat=new Date(y0,m0,d0+(NL_DAY_OFF[md[1]]||0));s=nlCut(s,md.index,md[0].length);}
+  if(!dat){
+    var mw=/(下下|下|这|本)?(?:周|星期|礼拜)([一二三四五六日天])/.exec(s);
+    if(mw){
+      var wd=NL_WEEK[mw[2]]||0,tag=wd===0?7:wd;
+      var dow=now.getDay(),monOff=(dow===0?-6:1-dow),delta;
+      if(mw[1]==='下')delta=monOff+7+(tag-1);
+      else if(mw[1]==='下下')delta=monOff+14+(tag-1);
+      else if(mw[1])delta=monOff+(tag-1);
+      else{delta=monOff+(tag-1);if(delta<0)delta+=7;}
+      dat=new Date(y0,m0,d0+delta);
+      s=nlCut(s,mw.index,mw[0].length);
+    }
+  }
+  if(!dat){
+    var mA=/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s);
+    if(mA){var ay=+mA[1],am=+mA[2],ad=+mA[3];if(am>=1&&am<=12&&ad>=1&&ad<=31){dat=new Date(ay,am-1,ad);s=nlCut(s,mA.index,mA[0].length);}}
+  }
+  if(!dat){
+    var mB=/(\d{1,2})月(\d{1,2})[日号]?/.exec(s);
+    if(mB){var bm=+mB[1],bd=+mB[2];if(bm>=1&&bm<=12&&bd>=1&&bd<=31){dat=new Date(y0,bm-1,bd);if(dat.getTime()<new Date(y0,m0,d0).getTime())dat=new Date(y0+1,bm-1,bd);s=nlCut(s,mB.index,mB[0].length);}}
+  }
+  var hh=-1,mm2=0,tm=null;
+  var mT1=/(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜晚)?\s*([0-9]{1,2}|[一二两三四五六七八九十]{1,3})\s*[:：]\s*([0-9]{1,2})/.exec(s);
+  if(mT1){
+    var h1=nlCnNum(mT1[2]),n1=parseInt(mT1[3],10);
+    if(!isNaN(h1)&&h1>=0&&h1<=23&&n1>=0&&n1<=59){tm=mT1;hh=h1;mm2=n1;}
+  }
+  if(!tm){
+    var mT2=/(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜晚)?\s*([0-9]{1,2}|[一二两三四五六七八九十]{1,3})\s*点\s*(半|整|([0-9]{1,2}|[一二三四五六七八九十]{1,3})\s*分?)?/.exec(s);
+    if(mT2){
+      var h2=nlCnNum(mT2[2]),n2=0;
+      if(mT2[3]==='半')n2=30;
+      else if(mT2[4]!=null){n2=nlCnNum(mT2[4]);if(isNaN(n2))n2=0;}
+      if(!isNaN(h2)&&h2>=0&&h2<=23&&n2>=0&&n2<=59){tm=mT2;hh=h2;mm2=n2;}
+    }
+  }
+  if(!dat&&!tm)return null;
+  if(tm){
+    var mod=tm[1]||'';
+    if(/下午|傍晚|晚上|夜里|夜晚/.test(mod)){if(hh<12)hh+=12;}
+    else if(/中午/.test(mod)){if(hh<12)hh+=12;}
+    else if(/凌晨|清晨|早上|早晨|上午/.test(mod)){if(hh===12)hh=0;}
+    else if(hh<=5){return null;} /* 无修饰且 0–5 点（多半是「快一点」「两点」口语）→ 不猜 */
+    s=nlCut(s,tm.index,tm[0].length);
+  }
+  var dd=dat?new Date(dat.getFullYear(),dat.getMonth(),dat.getDate(),tm?hh:0,tm?mm2:0,0,0):new Date(y0,m0,d0,tm?hh:0,tm?mm2:0,0,0);
+  if(!dat&&tm&&dd.getTime()<=now.getTime())dd.setDate(dd.getDate()+1); /* 只说时刻且今天已过 → 顺延到明天 */
+  var clean=s.replace(/[ \t]{2,}/g,' ').trim();
+  if(!clean)return null; /* 只写了时间没写事：不抢正文 */
+  return {deadline:dd.toISOString(),timeType:tm?'point':'allday',text:clean,
+    label:(dd.getMonth()+1)+'/'+dd.getDate()+(tm?(' '+pad2(hh)+':'+pad2(mm2)):' 全天')};
+}
+function nlApplyToMemo(id){
+  var m=findMemoById(id);if(!m||m.done||m.locked)return null;
+  if(m.deadline&&!m.deadlineAuto)return null;   /* 手动设过时间不抢 */
+  if(m.repeat&&m.repeat!=='once')return null;
+  if(m.scope==='month')return null;
+  var r=nlParse(m.text);if(!r)return null;
+  updateMemo(id,{text:r.text,deadline:r.deadline,deadlineEnd:null,timeType:r.timeType,deadlineAuto:1});
+  return r;
+}
 function updateMemo(id,updates){for(var i=0;i<memos.length;i++){if(memos[i].id===id){for(var k in updates)memos[i][k]=updates[k];memos[i].updatedAt=Date.now();if(updates&&updates.text!==undefined){memos[i]._esc=undefined;syncMemoText(id);}saveData();return true;}}return false;}
 // ★ 2026-09-02 修复：文本变更时同步列表里对应的显示 div。
 // 背景：updateMemo 只改数据+saveData、从不碰 DOM。就地编辑靠 exitMemoEdit 手动建 div 替换 textarea 才显示新内容；
@@ -14207,14 +14347,29 @@ function syncMemoText(id){
     var memo=null;for(var i=0;i<memos.length;i++){if(memos[i].id===id){memo=memos[i];break;}}
     if(!memo)return;
     var el=(memoListEl&&memoListEl.querySelector)?memoListEl.querySelector('.memo-content[data-id="'+id+'"]'):null;
-    if(!el||el.tagName==='TEXTAREA'||el.isContentEditable||el.classList.contains('locked-content'))return; /* ★R82 */
-    var html=hlSearchHtml(memo._esc||(memo._esc=renderContentHtml(memo.text||'')));
-    if(el.innerHTML!==html)el.innerHTML=html;
-    var item=el.closest?el.closest('.memo-item'):null;
-    if(item){
-      // 编辑后文本变长/变短 → 同步截断态(.long 驱动截断样式与「展开」按钮显隐)与虚拟滚动高度
-      if(expandedMemos[id])item.classList.add('long'); else _syncLong(item);
-      setTimeout(function(){vUpdateHeight(id);},0);
+    if(el&&el.tagName!=='TEXTAREA'&&!el.isContentEditable&&!el.classList.contains('locked-content')){ /* ★R82 */
+      var html=hlSearchHtml(memo._esc||(memo._esc=renderContentHtml(memo.text||'')));
+      if(el.innerHTML!==html)el.innerHTML=html;
+      var item=el.closest?el.closest('.memo-item'):null;
+      if(item){
+        // 编辑后文本变长/变短 → 同步截断态(.long 驱动截断样式与「展开」按钮显隐)与虚拟滚动高度
+        if(expandedMemos[id])item.classList.add('long'); else _syncLong(item);
+        syncSubProg(item,memo); /* ★R296 子任务进度 n/m 随勾选/编辑实时更新 */
+        setTimeout(function(){vUpdateHeight(id);},0);
+      }
+    }
+    /* ★R296 四象限格内也同步：点方框后勾选框/进度立刻反馈（原先要等下一次整屏 render） */
+    if(typeof quadrantViewEl!=='undefined'&&quadrantViewEl&&quadrantViewEl.style.display!=='none'){
+      var qItem=quadrantViewEl.querySelector('.cell-item[data-id="'+id+'"]');
+      if(qItem){
+        var qEl=qItem.querySelector('.q-text');
+        if(qEl&&!qEl.isContentEditable){
+          var qh=renderContentHtml(memo.text||'');
+          if(qEl.innerHTML!==qh)qEl.innerHTML=qh;
+        }
+        syncSubProg(qItem,memo);
+        requestAnimationFrame(function(){try{_syncQLong();}catch(_){}});
+      }
     }
   }catch(_){}
 }
@@ -14238,11 +14393,17 @@ function remindScan(){
     for(var i=0;i<memos.length;i++){
       var m=memos[i];
       if(m.done||!m.deadline)continue;
-      var t=new Date(m.deadline).getTime();
-      if(isNaN(t)||t>now||now-t>12*3600*1000)continue;
-      if(m.remindFired===m.deadline)continue;
-      if(_rbSeen[m.id+'|'+m.deadline])continue;
-      _rbSeen[m.id+'|'+m.deadline]=1;
+      var key,t=new Date(m.deadline).getTime(),sn=+m.snoozeUntil||0;
+      if(sn>0){ /* ★R296 贪睡到点：不受 12h 窗口与 remindFired 限制（「明早」醒来时可能已过期很久） */
+        if(now<sn)continue;
+        key='sn:'+sn;
+      }else{
+        if(isNaN(t)||t>now||now-t>12*3600*1000)continue;
+        if(m.remindFired===m.deadline)continue;
+        key='dl:'+m.deadline;
+      }
+      if(_rbSeen[m.id+'|'+key])continue;
+      _rbSeen[m.id+'|'+key]=1;
       fresh.push(m);
     }
     if(!fresh.length)return;
@@ -14253,8 +14414,15 @@ function remindScan(){
       var div=document.createElement('div');div.className='rb-item';div.setAttribute('data-id',m2.id);
       div.innerHTML='<svg class="rb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'
         +'<span class="rb-txt">到期：<b>'+escapeHtml(sum||'(无内容)')+'</b></span>'
-        +'<button class="rb-btn primary" data-rb="go" type="button">去处理</button>'
-        +'<button class="rb-btn" data-rb="ack" type="button">知道了</button>';
+        +'<span class="rb-snooze">'
+          +'<button class="rb-btn sm" data-rb="snooze" data-min="10" type="button" title="10 分钟后再提醒">+10分</button>'
+          +'<button class="rb-btn sm" data-rb="snooze" data-min="60" type="button" title="1 小时后再提醒">+1时</button>'
+          +'<button class="rb-btn sm" data-rb="snooze" data-morn="1" type="button" title="明天 09:00 再提醒">明早</button>'
+        +'</span>'
+        +'<span class="rb-acts">'
+          +'<button class="rb-btn primary" data-rb="go" type="button">去处理</button>'
+          +'<button class="rb-btn" data-rb="ack" type="button">知道了</button>'
+        +'</span>';
       wrap.appendChild(div);
       _notifySystem(m2);
     }
@@ -16749,6 +16917,8 @@ function createMemoElement(memo,index,groupId){
   var nextQ=(memo.quadrant+1)%4;
   html+='<button class="quadrant-tag" type="button" style="background:'+q.color+'22;color:'+q.color+';border:none;" data-id="'+memo.id+'" data-next="'+nextQ+'"><span>'+q.label+'</span></button>';
   if(hasDeadline){html+='<span class="countdown '+cd.cls+'" data-id="'+memo.id+'">'+cd.icon+cd.text+'</span>';}
+  if(!isLocked){html+=subProgHtml(memo);} /* ★R296 子任务进度 n/m */
+
   if(memo.repeat==='daily'){html+='<span class="loop-icon" title="每天重复"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span>';}
   // 锁标记：备忘处于「已锁定」且本次会话尚未临时查看时才显示；查看后(会话内可读)不显示,避免"内容已现却标已锁"的矛盾
   if(memo.locked&&!sessionUnlockedIds.has(memo.id)){html+='<span class="lock-badge" title="已加密锁定">'+ICON_LOCK+'<span>已锁</span></span>';}
@@ -17443,6 +17613,8 @@ function exitMemoEdit(ta,item,keepBar){ /* ★R86c keepBar:焦点切到另一条
   }
   // 保存兜底(输入事件已实时保存)
   if(memo&&memo.text!==text)updateMemo(id,{text:text});
+  /* ★R296 自然语言快录：正文里写了「明天 / 下周一 / 10点」→ 回填截止时间并把时间短语摘掉 */
+  try{var _nl=nlApplyToMemo(id);if(_nl&&typeof _nl.text==='string')text=_nl.text;}catch(_){}
   // ★ 本次新增已输入内容 → 转正为普通备忘，清标记(之后清空走确认框而非直接删除)
   if(_freshAddId===id&&text.trim())_freshAddId=null;
   if(!keepBar)kbEditEnd(); /* ★R86c keepBar 时编辑态由新目标持有,勿清 */
@@ -19060,7 +19232,8 @@ function createQuadrantItem(memo,q){
   var checked=memo.done?'checked':'';
   /* ★R277 不再用 vIsLong 估算长条：CSS 统一截 2 行，渲染后 _syncQLong 实测溢出决定 .q-over / 角标 / 展开钮 */
   var longCls='';
-  return '<div class="cell-item'+longCls+(memo.pinned?' pinned':'')+'" data-id="'+memo.id+'" data-q="'+q+'"><span class="q-check '+checked+'" data-id="'+memo.id+'" style="border-color:'+qdata.color+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'+(memo.pinned?'<span class="q-pin" title="已置顶">'+ICON_PIN+'</span>':'')+'<span class="q-text'+done+'" data-id="'+memo.id+'">'+renderContentHtml(memo.text||'')+'</span><button class="q-del" data-id="'+memo.id+'">✕</button><div class="q-meta"><span class="q-more"></span><button class="q-toggle" type="button" aria-expanded="false">展开</button></div></div>';
+  var _sub=subProgHtml(memo); /* ★R296 子任务进度（有才显示，且无溢出时只露进度不露展开钮） */
+  return '<div class="cell-item'+longCls+(memo.pinned?' pinned':'')+(_sub?' q-sub':'')+'" data-id="'+memo.id+'" data-q="'+q+'"><span class="q-check '+checked+'" data-id="'+memo.id+'" style="border-color:'+qdata.color+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'+(memo.pinned?'<span class="q-pin" title="已置顶">'+ICON_PIN+'</span>':'')+'<span class="q-text'+done+'" data-id="'+memo.id+'">'+renderContentHtml(memo.text||'')+'</span><button class="q-del" data-id="'+memo.id+'">✕</button><div class="q-meta">'+_sub+'<span class="q-more"></span><button class="q-toggle" type="button" aria-expanded="false">展开</button></div></div>';
 }
 /* ★R277 四象限长文本实测：渲染后（及 blur 还原/尺寸变化后）临时去掉 2 行 clamp 量全文高度，
    超过 2 行的条目标 .q-over（渐隐 + 角标 + 展开钮），角标按「总行数 vs 可见 2 行」估算被隐藏的字数。
@@ -19196,6 +19369,7 @@ function startQuadrantEdit(textEl,isNew,ev){
     }
     // 普通文本失焦:持久化,并把 textarea 还原为只读 q-text span;长条失焦自动收起(点击展开、失焦收起)
     updateMemo(id,{text:ta.value});
+    try{nlApplyToMemo(id);}catch(_){} /* ★R296 自然语言快录（象限内联编辑同样生效） */
     var _span=document.createElement('span');
     _span.className='q-text'+(memo.done?' done':'');
     _span.setAttribute('data-id',id);
@@ -19211,7 +19385,9 @@ function startQuadrantEdit(textEl,isNew,ev){
 // 象限内直接新增：在该象限插入空白备忘并自动进入编辑态(取消弹窗)
 function addInlineQuadrant(q){
   var firstCat=createCategory();
-  var memo={id:generateId(),text:'',quadrant:q,category:firstCat,done:false,deadline:createDeadline(),deadlineEnd:null,timeType:'allday',repeat:'once',createdAt:Date.now(),updatedAt:Date.now()};
+  var _qdl=createDeadline();
+  var memo={id:generateId(),text:'',quadrant:q,category:firstCat,done:false,deadline:_qdl,deadlineEnd:null,timeType:'allday',repeat:'once',createdAt:Date.now(),updatedAt:Date.now()};
+  if(_qdl)memo.deadlineAuto=1; /* ★R296 同 addMemo：今日视图默认时间可被自然语言快录改写 */
   memos.push(memo);
   stats.totalCreated++;
   bumpDaily('c',1); /* ★R206 */
@@ -21626,6 +21802,7 @@ function openFullEdit(id){
     e.stopPropagation();
     var _r=''; try{ _r=fsResolveEmpty(); }catch(_){}
     closeFs();
+    if(_r===''){ try{ nlApplyToMemo(id); }catch(_){} } /* ★R296 自然语言快录（关闭=保存并关闭） */
     if(_r==='cleared'){ try{ fsAskClearConfirm(); }catch(_){} } // 关闭(=保存并关闭)与「确定」同待遇
   });
   // 右下角「确定」：内容与输入时已实时保存,这里只做收尾(失焦+关闭+提示)
@@ -21635,10 +21812,11 @@ function openFullEdit(id){
     try{ ta.blur(); }catch(_){}
     // ★R46：内容被清空 → 与就地编辑一致,恢复原文并弹「确认清空此笔记？」(确认才进回收站)
     var _r=fsResolveEmpty();
+    var _nlRes=null; if(!_r){ try{ _nlRes=nlApplyToMemo(id); }catch(_){} } /* ★R296 自然语言快录 */
     closeFs();
     // 'discarded' 已无痕删除(不提示)、'cleared' 弹清空确认框、'' 正常保存
     if(_r==='cleared'){ try{ fsAskClearConfirm(); }catch(_){ } }
-    else if(!_r){ try{ showToast('已保存'); }catch(_){} }
+    else if(!_r){ try{ showToast(_nlRes?('已保存 · 识别到 '+_nlRes.label):'已保存'); }catch(_){} }
   });
   /* ★R121 复制 / 剪切 / 删除 从顶部那行搬进属性行行尾的「更多」菜单（低频 + 与左滑菜单重复），
      逻辑原样保留、只换入口；showConfirm 的锚点从已删掉的 .fs-edit-bar 改成「更多」按钮本身
@@ -21917,7 +22095,20 @@ function applyMonthScope(m){
   if(currentView==='month'){m.scope='month';m.scopeMonth=monthKeyOf(new Date());}
   return m;
 }
-function confirmQuickAdd(){var text=quickAddText.value.trim();if(!text){showToast('请输入内容');return;}var q=parseInt(quickAddText.dataset.q)||0;var firstCat=createCategory();var deadline=createDeadline();var hasDate=!!(quickAddDateEl&&quickAddDateEl.value);if(hasDate)deadline=new Date(quickAddDateEl.value+'T00:00:00').toISOString();var nm=applyMonthScope({id:generateId(),text:text,quadrant:q,category:firstCat,done:false,deadline:deadline,deadlineEnd:null,timeType:'allday',repeat:'once',createdAt:Date.now(),updatedAt:Date.now()});if(hasDate){nm.scope=null;nm.scopeMonth=null;}memos.push(nm);stats.totalCreated++;bumpDaily('c',1);saveData();closeQuickAdd();render();showToast('已添加');}
+function confirmQuickAdd(){
+  var text=quickAddText.value.trim();if(!text){showToast('请输入内容');return;}
+  var q=parseInt(quickAddText.dataset.q)||0;var firstCat=createCategory();
+  var deadline=createDeadline();var hasDate=!!(quickAddDateEl&&quickAddDateEl.value);
+  if(hasDate)deadline=new Date(quickAddDateEl.value+'T00:00:00').toISOString();
+  var timeType='allday',auto=0,r=null;
+  try{r=nlParse(text);}catch(_){} /* ★R296 自然语言快录：文本里写了时间就优先按文本（并把它从正文摘掉） */
+  if(r){text=r.text;deadline=r.deadline;timeType=r.timeType;auto=1;}
+  var nm=applyMonthScope({id:generateId(),text:text,quadrant:q,category:firstCat,done:false,deadline:deadline,deadlineEnd:null,timeType:timeType,repeat:'once',createdAt:Date.now(),updatedAt:Date.now()});
+  if((hasDate||auto)){nm.scope=null;nm.scopeMonth=null;}
+  if(auto)nm.deadlineAuto=1;
+  memos.push(nm);stats.totalCreated++;bumpDaily('c',1);saveData();closeQuickAdd();render();
+  showToast(auto?('已添加 · '+r.label):'已添加');
+}
 
 // ===== 分类筛选 =====
 /* ================= ★R269 侧边抽屉（文件夹） =================
@@ -22302,7 +22493,9 @@ function discardFreshAddIfBlank(id,text){
 function addMemo(){
   var firstCat=createCategory();
   var nid=generateId();
-  var nm=applyMonthScope({id:nid,text:'',quadrant:0,category:firstCat,done:false,deadline:createDeadline(),deadlineEnd:null,timeType:'allday',repeat:'once',locked:false,createdAt:Date.now(),updatedAt:Date.now()});
+  var _dl0=createDeadline(); /* ★R296 今日视图默认给"今天"，标记为自动写入 → 文本里写了「明天」可以被自然语言快录改写 */
+  var nm=applyMonthScope({id:nid,text:'',quadrant:0,category:firstCat,done:false,deadline:_dl0,deadlineEnd:null,timeType:'allday',repeat:'once',locked:false,createdAt:Date.now(),updatedAt:Date.now()});
+  if(_dl0&&!nm.scope)nm.deadlineAuto=1;
   // ★R117 落位由设置决定（默认置顶）：置顶=unshift(数组首位，自定义顺序下就是列表第一条)，
   //   置底=push(原来的行为)。排序为创建/截止时间时位置另由排序方向决定，这里只管数组次序。
   if(getNewPos()==='bottom')memos.push(nm);else memos.unshift(nm);
@@ -23577,7 +23770,7 @@ function closePicker(){pickerOverlay.classList.remove('open');editingMemoId=null
 function confirmPicker(){
   if(!editingMemoId){closePicker();return;}
   if(pickerMonthMode){
-    updateMemo(editingMemoId,{deadline:null,deadlineEnd:null,timeType:'allday',repeat:'once',scope:'month',scopeMonth:pickerScopeMonth||monthKeyOf(new Date())});
+    updateMemo(editingMemoId,{deadline:null,deadlineEnd:null,timeType:'allday',repeat:'once',scope:'month',scopeMonth:pickerScopeMonth||monthKeyOf(new Date()),deadlineAuto:0});
     render();
     showToast('已设为本月任务');
     closePicker();
@@ -23594,7 +23787,8 @@ function confirmPicker(){
       deadline=new Date(y,mo,da,0,0,0,0).toISOString();
     }
     /* scope 一并清掉：从"本月任务"改成具体某一天，就不能再留在月任务的取数里 */
-    updateMemo(editingMemoId,{deadline:deadline,deadlineEnd:deadlineEnd,timeType:pickerTimeType,repeat:pickerRepeat,scope:null,scopeMonth:null});
+    /* ★R296 deadlineAuto:0 = 用户手动选的时间，自然语言快录之后不再覆盖 */
+    updateMemo(editingMemoId,{deadline:deadline,deadlineEnd:deadlineEnd,timeType:pickerTimeType,repeat:pickerRepeat,scope:null,scopeMonth:null,deadlineAuto:0});
     render();
     showToast('时间已设置');
   }
@@ -23602,7 +23796,7 @@ function confirmPicker(){
 }
 function clearPicker(){
   if(editingMemoId){
-    updateMemo(editingMemoId,{deadline:null,deadlineEnd:null,timeType:'allday',repeat:'once',scope:null,scopeMonth:null});
+    updateMemo(editingMemoId,{deadline:null,deadlineEnd:null,timeType:'allday',repeat:'once',scope:null,scopeMonth:null,deadlineAuto:0});
     render();
     showToast('已清除时间设置');
   }
@@ -24383,15 +24577,34 @@ document.addEventListener('click',function(e){
   if(_ddEatClickUntil&&Date.now()<_ddEatClickUntil){_ddEatClickUntil=0;e.stopPropagation();e.preventDefault();}
 },true);
 
-/* ★R205 到期提醒横幅按钮（去处理 / 知道了） */
+/* ★R205 到期提醒横幅按钮（去处理 / 知道了 / ★R296 稍后提醒：+10分 / +1时 / 明早） */
 document.addEventListener('click',function(e){
   var btn=e.target&&e.target.closest?e.target.closest('.rb-item .rb-btn'):null;
   if(!btn)return;
   var item=btn.closest('.rb-item'),id=item&&item.getAttribute('data-id');
   var memo=null;if(id){for(var i=0;i<memos.length;i++){if(memos[i].id===id){memo=memos[i];break;}}}
-  if(memo&&memo.remindFired!==memo.deadline){memo.remindFired=memo.deadline;saveData();}
+  var act=btn.getAttribute('data-rb');
+  if(act==='snooze'){
+    if(memo){
+      var ts=0,now=Date.now(),mins=parseInt(btn.getAttribute('data-min'),10)||0;
+      if(mins>0)ts=now+mins*60000;
+      else if(btn.getAttribute('data-morn')){var d=new Date(now);d.setDate(d.getDate()+1);d.setHours(9,0,0,0);ts=d.getTime();}
+      if(ts>0){
+        memo.snoozeUntil=ts;delete memo.remindFired;memo.updatedAt=now;saveData();
+        showToast('已设为稍后提醒：'+(mins>0?(mins+' 分钟后'):'明天 09:00'));
+      }
+    }
+    _rbCloseItem(item);
+    return;
+  }
+  if(memo){
+    var _ch=0;
+    if(memo.remindFired!==memo.deadline){memo.remindFired=memo.deadline;_ch=1;}
+    if(memo.snoozeUntil){delete memo.snoozeUntil;_ch=1;}
+    if(_ch)saveData();
+  }
   _rbCloseItem(item);
-  if(btn.getAttribute('data-rb')==='go'&&id)focusMemoInList(id);
+  if(act==='go'&&id)focusMemoInList(id);
 });
 
 /* ★R208 桌面快捷键：N=新建 / '/' 或 Ctrl+F=搜索 / 数字 1-6=按底栏顺序切视图。
