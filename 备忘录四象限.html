@@ -66,10 +66,14 @@ html.desktop .container .header .win-ctl button:hover{background:var(--hover-bg)
 html.desktop .container .header #drawer-btn svg,
 html.desktop .container .header .header-actions .btn-icon svg,
 html.desktop .container .header .header-actions .more-wrap-h svg{width:17px;height:17px;}
+/* ★R294 position:relative 不能改 static：点击滑行的 .seg-ind 是 absolute，要靠 status-seg 当包含块；
+   改成 static 会以更外层祖先定位 → 切换动画期间滑块飞到左上角（旧项摘底色后只剩一个游离圆块）。
+   滑块圆角另跟桌面 chip 的 8px 对齐（基础规则是手机胶囊 999px）。 */
 html.desktop .container .header .status-seg{
-  position:static;left:auto;top:auto;transform:none;order:1;flex:0 0 auto;margin:0 auto 0 4px;
+  position:relative;left:auto;top:auto;transform:none;order:1;flex:0 0 auto;margin:0 auto 0 4px;
   min-width:0;max-width:none;justify-content:flex-start;background:transparent;border:0;box-shadow:none;padding:0;gap:2px;
   --seg-ind-bg:var(--nav-pill-bg);--seg-hot-fg:var(--color-primary,#6366f1);}
+html.desktop .container .header .status-seg .seg-ind{border-radius:8px;}
 html.desktop .container .header .status-seg .filter-chip{
   flex:0 0 auto;height:28px;padding:0 6px;font-size:12px;font-weight:500;
   background:transparent;border:0;box-shadow:none;border-radius:8px;justify-content:center;}
